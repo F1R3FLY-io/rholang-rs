@@ -637,7 +637,6 @@ mod tests {
     use ast::Proc::*;
     use pretty_assertions::{assert_eq, assert_matches};
     use rholang_parser::{RholangParser, SourcePos, SourceSpan};
-    use smallvec::smallvec;
 
     use super::*;
 
@@ -689,7 +688,7 @@ mod tests {
 
         let condition = BoolLiteral(true).ann(SourcePos::at_col(5).span_of(5));
 
-        let send_inputs = smallvec![Nil.ann(SourcePos::at_col(17).span_of(3))];
+        let send_inputs = vec![Nil.ann(SourcePos::at_col(17).span_of(3))];
         let send_proc = Send {
             channel: ast::Id {
                 name: "chan",

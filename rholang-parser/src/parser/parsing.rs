@@ -2,7 +2,7 @@ use bitvec::slice::BitSlice;
 use bitvec::vec::BitVec;
 use nonempty_collections::NEVec;
 use rholang_tree_sitter_proc_macro::{field, kind};
-use smallvec::{SmallVec, ToSmallVec, smallvec};
+use smallvec::{SmallVec, smallvec};
 use std::collections::BTreeSet;
 use std::fmt::Debug;
 use std::iter::FusedIterator;
@@ -1746,7 +1746,9 @@ fn apply_cont<'tree, 'ast>(
                                 off += *proc_count;
                             }
                             ast_builder
-                                .alloc_token_stack(TokenStack { layers })
+                                .alloc_token_stack(TokenStack {
+                                    layers: layers.into_vec(),
+                                })
                                 .ann(span)
                         }),
                         K::ConsumeIfThen { span } => proc_stack.replace_top2(|cond, if_true| {
@@ -2653,15 +2655,13 @@ fn get_first_child<'a>(of: &tree_sitter::Node<'a>) -> tree_sitter::Node<'a> {
 fn get_left_and_right<'a>(
     of: &tree_sitter::Node<'a>,
 ) -> (tree_sitter::Node<'a>, tree_sitter::Node<'a>) {
-    of.named_child(0)
-        .and_then(|left| of.named_child(1).map(|right| (left, right)))
-        .unwrap_or_else(|| {
-            panic!(
-                "{:?} is expected to have two child nodes - left and right < {:?} >",
-                of.kind(),
-                of.to_sexp()
-            )
-        })
+    of.named_child(0).zip(of.named_child(1)).unwrap_or_else(|| {
+        panic!(
+            "{:?} is expected to have two child nodes - left and right < {:?} >",
+            of.kind(),
+            of.to_sexp()
+        )
+    })
 }
 
 #[inline]
@@ -2789,7 +2789,7 @@ impl BindDesc {
                             let inputs = &rest[..arity];
                             Source::SendReceive {
                                 name: channel_name,
-                                inputs: inputs.to_smallvec(),
+                                inputs: inputs.to_vec(),
                             }
                         }
                         // send_method_source -> Source::SendReceive with
@@ -2799,7 +2799,7 @@ impl BindDesc {
                             let inputs = &rest[..arity + 1];
                             Source::SendReceive {
                                 name: channel_name,
-                                inputs: inputs.to_smallvec(),
+                                inputs: inputs.to_vec(),
                             }
                         }
                     };
@@ -2834,7 +2834,7 @@ impl BindDesc {
                             let inputs = &rest[..arity];
                             Source::SendReceive {
                                 name: channel_name,
-                                inputs: inputs.to_smallvec(),
+                                inputs: inputs.to_vec(),
                             }
                         }
                         // send_method_source -> Source::SendReceive with
@@ -2844,7 +2844,7 @@ impl BindDesc {
                             let inputs = &rest[..arity + 1];
                             Source::SendReceive {
                                 name: channel_name,
-                                inputs: inputs.to_smallvec(),
+                                inputs: inputs.to_vec(),
                             }
                         }
                     };
@@ -3068,7 +3068,7 @@ where
                     } else {
                         into_names(lhs, this_mask, let_decl.lhs_has_cont)
                     },
-                    rhs: rhs.to_smallvec(),
+                    rhs: rhs.to_vec(),
                 }
             };
 
@@ -3403,7 +3403,10 @@ fn build_agent_desugaring<'ast>(
             }
             remainder = ctor_formals.remainder;
         }
-        Names { names, remainder }
+        Names {
+            names: names.into_vec(),
+            remainder,
+        }
     };
     let outer_bind = Bind::Repeated {
         lhs: outer_lhs,
@@ -3860,7 +3863,7 @@ fn build_try_block_desugaring<'ast>(
         // linear-SM arm at ~line 2170.
         SourceDesc::SR { .. } | SourceDesc::SM { .. } => Source::SendReceive {
             name: channel_name,
-            inputs: slice[1..src_len].to_smallvec(),
+            inputs: slice[1..src_len].to_vec(),
         },
     };
 
@@ -3937,7 +3940,7 @@ fn build_try_block_desugaring<'ast>(
             names: {
                 let mut ns: SmallVec<[Name<'ast>; 1]> = SmallVec::new();
                 ns.push(outer_pattern);
-                ns
+                ns.into_vec()
             },
             remainder: None,
         },
@@ -4014,7 +4017,7 @@ fn build_dispatch<'ast>(
 
     // for(...@args <= channel) { match args { ... } }
     let names = Names {
-        names: SmallVec::new(),
+        names: Vec::new(),
         remainder: Some(Var::Id(args_id)),
     };
     let bind = Bind::Repeated {

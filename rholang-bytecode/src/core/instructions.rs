@@ -185,11 +185,11 @@ impl fmt::Debug for Instruction {
             match opcode.operand_count() {
                 0 => Ok(()),
                 1 => write!(f, " {:#04x}", self.op16()),
-                2 => write!(f, " {:#02x}, {:#02x}", self.op1(), self.op2()),
+                2 => write!(f, " {:#x}, {:#x}", self.op1(), self.op2()),
                 _ => unreachable!(),
             }
         } else {
-            write!(f, "INVALID({:#02x})", self.opcode)
+            write!(f, "INVALID({:#x})", self.opcode)
         }
     }
 }

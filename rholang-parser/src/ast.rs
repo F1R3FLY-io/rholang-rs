@@ -3,11 +3,9 @@ use std::{
     ops::Deref,
 };
 
-use smallvec::{SmallVec, smallvec};
-
 use crate::{SourcePos, SourceSpan, traverse::*};
 
-pub type ProcList<'a> = SmallVec<[AnnProc<'a>; 1]>;
+pub type ProcList<'a> = Vec<AnnProc<'a>>;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub enum Proc<'ast> {
@@ -157,7 +155,7 @@ pub enum Proc<'ast> {
     // threaded through for the Phase 2c typechecker; the normalizer
     // currently discards them.
     Lambda {
-        params: SmallVec<[(Id<'ast>, Option<AnnProc<'ast>>); 1]>,
+        params: Vec<(Id<'ast>, Option<AnnProc<'ast>>)>,
         body: AnnProc<'ast>,
     },
     App {
@@ -172,7 +170,7 @@ pub enum Proc<'ast> {
     // a single anonymous binder (name `_`) whose codomain doesn't
     // reference the binder.
     Pi {
-        params: SmallVec<[(Id<'ast>, AnnProc<'ast>); 1]>,
+        params: Vec<(Id<'ast>, AnnProc<'ast>)>,
         codomain: AnnProc<'ast>,
     },
 
@@ -194,7 +192,7 @@ pub enum Proc<'ast> {
     // `by TheoryInstance` for a non-default aggregator, monad-qualifier
     // `[M]`.
     Foreach {
-        binds: SmallVec<[(Id<'ast>, AnnProc<'ast>); 1]>,
+        binds: Vec<(Id<'ast>, AnnProc<'ast>)>,
         where_cond: Option<AnnProc<'ast>>,
         yield_name: Id<'ast>,
         proc: AnnProc<'ast>,
@@ -509,12 +507,12 @@ pub enum Signature<'ast> {
 /// `()` ⇒ `layers: []`.
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub struct TokenStack<'ast> {
-    pub layers: SmallVec<[Signature<'ast>; 2]>,
+    pub layers: Vec<Signature<'ast>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Names<'ast> {
-    pub names: SmallVec<[Name<'ast>; 1]>,
+    pub names: Vec<Name<'ast>>,
     pub remainder: Option<Var<'ast>>,
 }
 
@@ -527,7 +525,7 @@ pub enum NamesKind<'a> {
 
 impl Clone for Names<'_> {
     fn clone(&self) -> Self {
-        let mut dest_names = SmallVec::with_capacity(self.names.len());
+        let mut dest_names = Vec::with_capacity(self.names.len());
         dest_names.extend_from_slice(&self.names);
 
         Names {
@@ -578,7 +576,7 @@ impl<'a> Names<'a> {
 
     pub fn single(name: Name<'a>) -> Self {
         Names {
-            names: smallvec![name],
+            names: vec![name],
             remainder: None,
         }
     }
@@ -653,8 +651,8 @@ impl BinaryExpOp {
 
 // for-comprehensions
 
-pub type Receipts<'a> = SmallVec<[Receipt<'a>; 1]>;
-pub type ReceiptBinds<'a> = SmallVec<[Bind<'a>; 1]>;
+pub type Receipts<'a> = Vec<Receipt<'a>>;
+pub type ReceiptBinds<'a> = Vec<Bind<'a>>;
 
 /// A single receipt in a `for`-comprehension: an `&`-joined group of binds
 /// with an optional `where` guard. `;`-separated receipts in `for(...)` are
@@ -930,7 +928,7 @@ pub enum BundleType {
 
 // let declarations
 
-pub type LetBindings<'a> = SmallVec<[LetBinding<'a>; 1]>;
+pub type LetBindings<'a> = Vec<LetBinding<'a>>;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub struct LetBinding<'ast> {
@@ -942,7 +940,7 @@ impl<'a> LetBinding<'a> {
     pub fn single(lhs: Name<'a>, rhs: AnnProc<'a>) -> Self {
         Self {
             lhs: Names::single(lhs),
-            rhs: smallvec![rhs],
+            rhs: vec![rhs],
         }
     }
 }

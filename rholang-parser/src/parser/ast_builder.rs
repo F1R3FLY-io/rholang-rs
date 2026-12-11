@@ -1,4 +1,3 @@
-use smallvec::ToSmallVec;
 use typed_arena::Arena;
 
 use crate::ast::{
@@ -270,7 +269,7 @@ impl<'ast> ASTBuilder<'ast> {
         self.arena.alloc(Proc::Send {
             channel,
             send_type,
-            inputs: inputs.to_smallvec(),
+            inputs: inputs.to_vec(),
         })
     }
 
@@ -392,7 +391,7 @@ impl<'ast> ASTBuilder<'ast> {
     ) -> &Proc<'ast> {
         self.arena.alloc(Proc::SendSync {
             channel,
-            inputs: messages.to_smallvec(),
+            inputs: messages.to_vec(),
             cont: SyncSendCont::Empty,
         })
     }
@@ -405,7 +404,7 @@ impl<'ast> ASTBuilder<'ast> {
     ) -> &Proc<'ast> {
         self.arena.alloc(Proc::SendSync {
             channel,
-            inputs: messages.to_smallvec(),
+            inputs: messages.to_vec(),
             cont: SyncSendCont::NonEmpty(cont),
         })
     }
@@ -440,7 +439,7 @@ impl<'ast> ASTBuilder<'ast> {
         self.arena.alloc(Proc::Method {
             receiver,
             name,
-            args: args.to_smallvec(),
+            args: args.to_vec(),
         })
     }
 
@@ -471,7 +470,7 @@ impl<'ast> ASTBuilder<'ast> {
         body: AnnProc<'ast>,
     ) -> &Proc<'ast> {
         self.arena.alloc(Proc::Lambda {
-            params: params.to_smallvec(),
+            params: params.to_vec(),
             body,
         })
     }
@@ -480,7 +479,7 @@ impl<'ast> ASTBuilder<'ast> {
     pub fn alloc_app(&self, fun: AnnProc<'ast>, args: &[AnnProc<'ast>]) -> &Proc<'ast> {
         self.arena.alloc(Proc::App {
             fun,
-            args: args.to_smallvec(),
+            args: args.to_vec(),
         })
     }
 
@@ -493,7 +492,7 @@ impl<'ast> ASTBuilder<'ast> {
         codomain: AnnProc<'ast>,
     ) -> &Proc<'ast> {
         self.arena.alloc(Proc::Pi {
-            params: params.to_smallvec(),
+            params: params.to_vec(),
             codomain,
         })
     }
@@ -509,7 +508,7 @@ impl<'ast> ASTBuilder<'ast> {
         proc: AnnProc<'ast>,
     ) -> &Proc<'ast> {
         self.arena.alloc(Proc::Foreach {
-            binds: binds.to_smallvec(),
+            binds: binds.to_vec(),
             where_cond,
             yield_name,
             proc,

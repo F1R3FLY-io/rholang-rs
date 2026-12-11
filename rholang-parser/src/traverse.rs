@@ -427,9 +427,7 @@ impl<'a, const S: usize> DfsEventIter<'a, S> {
                 self.stack.push(Frame::Node(inner));
             }
 
-            Proc::Send {
-                inputs, channel: _, ..
-            } => {
+            Proc::Send { inputs, .. } => {
                 self.push_children(inputs);
             }
             Proc::SendSync {
@@ -776,7 +774,6 @@ mod tests {
     use super::*;
     use crate::{SourcePos, SourceSpan, ast::AnnProc, ast::Proc, parser::ast_builder::ASTBuilder};
     use pretty_assertions::{assert_eq, assert_matches};
-    use smallvec::smallvec;
 
     fn assert_same_events<'test, E1, E2>(e1: E1, e2: E2)
     where
@@ -867,7 +864,7 @@ mod tests {
         };
         let binding = LetBinding::single(x.into(), rhs);
         let let_proc = Proc::Let {
-            bindings: smallvec![binding],
+            bindings: vec![binding],
             body,
             concurrent: false,
         };
@@ -1100,7 +1097,7 @@ mod tests {
         let binding = LetBinding::single(z.into(), leaf2.ann(SourcePos::at_col(19).span_of(1)));
         let let_body = Proc::Unit.ann(SourcePos::at_col(24).span_of(2));
         let let_proc = Proc::Let {
-            bindings: smallvec![binding],
+            bindings: vec![binding],
             body: let_body,
             concurrent: false,
         };
@@ -1235,13 +1232,13 @@ mod tests {
                     pos: SourcePos::at_col(32),
                 }
                 .into(),
-                inputs: smallvec![inner_rhs.ann(SourcePos::at_col(36).span_of(2))],
+                inputs: vec![inner_rhs.ann(SourcePos::at_col(36).span_of(2))],
             },
         };
 
         let inner_proc = Proc::ForComprehension {
-            receipts: smallvec![Receipt {
-                binds: smallvec![inner_bind],
+            receipts: vec![Receipt {
+                binds: vec![inner_bind],
                 guard: None,
             }],
             proc: inner_rhs.ann(SourcePos::at_col(44).span_of(2)),
@@ -1260,16 +1257,16 @@ mod tests {
                     pos: SourcePos::at_col(11),
                 }
                 .into(),
-                inputs: smallvec![
+                inputs: vec![
                     outer_rhs.ann(SourcePos::at_col(15).span_of(2)),
-                    inner_proc.ann(SourcePos::at_col(21).span_of(27))
+                    inner_proc.ann(SourcePos::at_col(21).span_of(27)),
                 ],
             },
         };
 
         let outer_proc = Proc::ForComprehension {
-            receipts: smallvec![Receipt {
-                binds: smallvec![outer_bind],
+            receipts: vec![Receipt {
+                binds: vec![outer_bind],
                 guard: None,
             }],
             proc: outer_rhs.ann(SourcePos::at_col(56).span_of(2)),
@@ -1491,7 +1488,7 @@ mod tests {
         let first_send = Proc::Send {
             channel: Name::Quote(par_in_send.ann(SourcePos { line: 2, col: 4 }.span_of(15))),
             send_type: SendType::Single,
-            inputs: smallvec![arg2.ann(SourcePos { line: 2, col: 21 }.span_of(4))],
+            inputs: vec![arg2.ann(SourcePos { line: 2, col: 21 }.span_of(4))],
         };
 
         let true_lit = Proc::BoolLiteral(true);
@@ -1501,7 +1498,7 @@ mod tests {
                 pos: SourcePos { line: 3, col: 3 },
             })),
             send_type: SendType::Single,
-            inputs: smallvec![true_lit.ann(SourcePos { line: 3, col: 8 }.span_of(4))],
+            inputs: vec![true_lit.ann(SourcePos { line: 3, col: 8 }.span_of(4))],
         };
 
         let for_body = Proc::Par {
@@ -1510,8 +1507,8 @@ mod tests {
         };
 
         let for_comprehension = Proc::ForComprehension {
-            receipts: smallvec![Receipt {
-                binds: smallvec![bind],
+            receipts: vec![Receipt {
+                binds: vec![bind],
                 guard: None,
             }],
             proc: for_body.ann(SourceSpan {
@@ -1920,8 +1917,8 @@ mod tests {
         }));
 
         let for_comp = Proc::ForComprehension {
-            receipts: smallvec![Receipt {
-                binds: smallvec![bind],
+            receipts: vec![Receipt {
+                binds: vec![bind],
                 guard: Some(g.ann(SourcePos::at_col(20).span_of(1))),
             }],
             proc: body.ann(SourcePos::at_col(25).span_of(4)),
