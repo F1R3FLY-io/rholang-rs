@@ -271,6 +271,9 @@ impl<'a, 'ast> TypeValidator<'a, 'ast> {
             | Proc::Pi { .. }
             | Proc::Foreach { .. } => Ok(MessageType::Unknown),
 
+            // The body is guest text; nothing is known about its shape here.
+            Proc::ForeignTerm(_) => Ok(MessageType::Unknown),
+
             // Invalid patterns
             Proc::IfThenElse { .. } | Proc::Select { .. } | Proc::SendSync { .. } => {
                 Err(ValidationError::InvalidPatternStructure {

@@ -95,6 +95,21 @@ fn resolve_unguarded<'a>(db: &mut SemanticDb<'a>, stack: &mut BindingStack, this
             }
         }
 
+        // A foreign-language term's body is guest text, but each `${x}` hole
+        // in it uses the process variable `x` of the surrounding program.
+        ForeignTerm(term) => {
+            for hole in &term.holes {
+                let id = ast::Id {
+                    name: hole.name.trim(),
+                    pos: hole.span.start,
+                };
+                let resolved = resolve_var(id, false, db[this], db, stack);
+                if resolved.is_none() {
+                    db.error(db[this], ErrorKind::UnboundVariable, Some(id.pos));
+                }
+            }
+        }
+
         // -- expressions --
         BinaryExp {
             op: Matches,

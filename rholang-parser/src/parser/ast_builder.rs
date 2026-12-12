@@ -1,9 +1,9 @@
 use typed_arena::Arena;
 
 use crate::ast::{
-    AnnProc, BinaryExpOp, Bind, BundleType, Case, Collection, Id, KeyValuePair, LetBinding, Name,
-    NameDecl, Names, Proc, Receipt, SendType, Signature, SimpleType, SyncSendCont, TokenStack,
-    UnaryExpOp, Var, VarRefKind,
+    AnnProc, BinaryExpOp, Bind, BundleType, Case, Collection, ForeignTerm, Id, KeyValuePair,
+    LetBinding, Name, NameDecl, Names, Proc, Receipt, SendType, Signature, SimpleType,
+    SyncSendCont, TokenStack, UnaryExpOp, Var, VarRefKind,
 };
 
 pub struct ASTBuilder<'ast> {
@@ -121,6 +121,10 @@ impl<'ast> ASTBuilder<'ast> {
 
     pub(crate) fn alloc_uri_literal(&self, value: &'ast str) -> &Proc<'ast> {
         self.arena.alloc(Proc::UriLiteral(value.into()))
+    }
+
+    pub(crate) fn alloc_foreign_term(&self, term: ForeignTerm<'ast>) -> &Proc<'ast> {
+        self.arena.alloc(Proc::ForeignTerm(term))
     }
 
     pub fn alloc_simple_type(&self, value: SimpleType) -> &Proc<'ast> {

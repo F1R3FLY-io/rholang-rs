@@ -143,6 +143,17 @@ fn resolve_proc_pattern_rec<'a>(
         ProcVar(Var::Id(id)) => {
             res.resolve_or_introduce_var(*id, BinderKind::Proc, db);
         }
+        // In a pattern, each `${x}` hole of a foreign-language term binds the
+        // process variable `x`, as a bare `x` would.
+        ForeignTerm(term) => {
+            for hole in &term.holes {
+                let id = ast::Id {
+                    name: hole.name.trim(),
+                    pos: hole.span.start,
+                };
+                res.resolve_or_introduce_var(id, BinderKind::Proc, db);
+            }
+        }
         VarRef { kind, var } => {
             let resolution = res.resolve_ref(*var, *kind, db, env);
             if resolution.is_none() {

@@ -40,6 +40,10 @@ pub enum ParsingError {
     MissingAgentDecl {
         what: &'static str,
     },
+    /// A foreign-language term's body runs to the end of the input without
+    /// its closer. The error's span is the term's head and opener
+    /// (`lambda:Term` plus the delimiter), where the term began.
+    UnterminatedForeignTerm,
 }
 
 impl ParsingError {
@@ -201,10 +205,42 @@ pub(super) fn query_errors(of: &tree_sitter::Node, source: &str, into: &mut Vec<
     // Emit only general errors not already claimed by more specific ones
     for node in general_errors {
         let range = node.byte_range();
+        if let Some(error) = foreign_term_error(&node, source_bytes) {
+            into.push(error);
+            continue;
+        }
         if claimed_error_ranges.contains(&range) {
             continue; // already handled by more specific pattern
         }
 
         into.push(AnnParsingError::from_error(&node, source_bytes));
     }
+}
+
+/// A syntax error inside the raw body of a foreign-language term.
+///
+/// The body is guest text, so the generic report (the s-expression of the
+/// whole failed region) says little. If the error node holds a term opener
+/// that never met its closer, point at something useful instead: the
+/// character that cannot appear in a body (a `$` that opens no hole), or,
+/// when the body simply ran out, the opener itself.
+fn foreign_term_error(error_node: &tree_sitter::Node, code: &[u8]) -> Option<AnnParsingError> {
+    let mut cursor = error_node.walk();
+    let mut opener = None;
+    for child in error_node.children(&mut cursor) {
+        match child.kind() {
+            "flt_open_backtick" | "flt_open_fence" | "flt_open_brace" => opener = Some(child),
+            "flt_close" => opener = None,
+            _ if child.is_error() && opener.is_some() => {
+                let mut chars = get_text(&child, code).chars();
+                let unexpected = chars.next()?;
+                return Some(AnnParsingError::new(
+                    ParsingError::Unexpected(unexpected),
+                    &child,
+                ));
+            }
+            _ => {}
+        }
+    }
+    opener.map(|open| AnnParsingError::new(ParsingError::UnterminatedForeignTerm, &open))
 }

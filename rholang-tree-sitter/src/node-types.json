@@ -216,6 +216,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -507,6 +511,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -732,6 +740,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "gt",
             "named": true
           },
@@ -901,6 +913,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -1127,6 +1143,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -1347,6 +1367,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -1586,6 +1610,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "foreach",
             "named": true
           },
@@ -1807,6 +1835,10 @@
           },
           {
             "type": "fixed_point_pattern",
+            "named": true
+          },
+          {
+            "type": "flt",
             "named": true
           },
           {
@@ -2035,6 +2067,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "foreach",
             "named": true
           },
@@ -2261,6 +2297,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "foreach",
             "named": true
           },
@@ -2484,6 +2524,10 @@
           },
           {
             "type": "fixed_point_pattern",
+            "named": true
+          },
+          {
+            "type": "flt",
             "named": true
           },
           {
@@ -2830,6 +2874,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -3050,6 +3098,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -3404,6 +3456,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -3627,6 +3683,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -3847,6 +3907,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -4075,6 +4139,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -4328,6 +4396,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "foreach",
             "named": true
           },
@@ -4468,6 +4540,54 @@
     }
   },
   {
+    "type": "flt",
+    "named": true,
+    "fields": {
+      "close": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "flt_close",
+            "named": true
+          }
+        ]
+      },
+      "open": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "flt_open_backtick",
+            "named": true
+          },
+          {
+            "type": "flt_open_brace",
+            "named": true
+          },
+          {
+            "type": "flt_open_fence",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "flt_hole",
+          "named": true
+        },
+        {
+          "type": "flt_text",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "foreach",
     "named": true,
     "fields": {
@@ -4567,6 +4687,10 @@
           },
           {
             "type": "fixed_point_pattern",
+            "named": true
+          },
+          {
+            "type": "flt",
             "named": true
           },
           {
@@ -4816,6 +4940,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "gt",
             "named": true
           },
@@ -5016,6 +5144,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -5242,6 +5374,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -5413,6 +5549,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "nil",
             "named": true
           },
@@ -5518,6 +5658,10 @@
           },
           {
             "type": "fixed_point_pattern",
+            "named": true
+          },
+          {
+            "type": "flt",
             "named": true
           },
           {
@@ -5747,6 +5891,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "foreach",
             "named": true
           },
@@ -5970,6 +6118,10 @@
           },
           {
             "type": "fixed_point_pattern",
+            "named": true
+          },
+          {
+            "type": "flt",
             "named": true
           },
           {
@@ -6227,6 +6379,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -6447,6 +6603,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -6681,6 +6841,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "foreach",
             "named": true
           },
@@ -6904,6 +7068,10 @@
           },
           {
             "type": "fixed_point_pattern",
+            "named": true
+          },
+          {
+            "type": "flt",
             "named": true
           },
           {
@@ -7136,6 +7304,10 @@
           },
           {
             "type": "fixed_point_pattern",
+            "named": true
+          },
+          {
+            "type": "flt",
             "named": true
           },
           {
@@ -7388,6 +7560,10 @@
           },
           {
             "type": "fixed_point_pattern",
+            "named": true
+          },
+          {
+            "type": "flt",
             "named": true
           },
           {
@@ -7648,6 +7824,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "foreach",
             "named": true
           },
@@ -7869,6 +8049,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -8151,6 +8335,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -8374,6 +8562,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -8594,6 +8786,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -8848,6 +9044,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "gt",
             "named": true
           },
@@ -9017,6 +9217,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -9240,6 +9444,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -9491,6 +9699,10 @@
           },
           {
             "type": "fixed_point_pattern",
+            "named": true
+          },
+          {
+            "type": "flt",
             "named": true
           },
           {
@@ -9764,6 +9976,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -9984,6 +10200,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -10291,6 +10511,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -10514,6 +10738,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -10734,6 +10962,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -10978,6 +11210,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "foreach",
             "named": true
           },
@@ -11199,6 +11435,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -11425,6 +11665,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -11648,6 +11892,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -11868,6 +12116,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -12102,6 +12354,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -12366,6 +12622,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "foreach",
             "named": true
           },
@@ -12576,6 +12836,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "gt",
             "named": true
           },
@@ -12773,6 +13037,10 @@
           },
           {
             "type": "fixed_point_pattern",
+            "named": true
+          },
+          {
+            "type": "flt",
             "named": true
           },
           {
@@ -13015,6 +13283,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -13235,6 +13507,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -13466,6 +13742,10 @@
           },
           {
             "type": "fixed_point_pattern",
+            "named": true
+          },
+          {
+            "type": "flt",
             "named": true
           },
           {
@@ -13995,6 +14275,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -14289,6 +14573,10 @@
             "named": true
           },
           {
+            "type": "flt",
+            "named": true
+          },
+          {
             "type": "foreach",
             "named": true
           },
@@ -14528,6 +14816,10 @@
           },
           {
             "type": "fixed_point_pattern",
+            "named": true
+          },
+          {
+            "type": "flt",
             "named": true
           },
           {
@@ -14790,6 +15082,10 @@
           "named": true
         },
         {
+          "type": "flt",
+          "named": true
+        },
+        {
           "type": "foreach",
           "named": true
         },
@@ -15033,6 +15329,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -15418,6 +15718,10 @@
         },
         {
           "type": "fixed_point_pattern",
+          "named": true
+        },
+        {
+          "type": "flt",
           "named": true
         },
         {
@@ -15897,6 +16201,30 @@
   },
   {
     "type": "float_literal",
+    "named": true
+  },
+  {
+    "type": "flt_close",
+    "named": true
+  },
+  {
+    "type": "flt_hole",
+    "named": true
+  },
+  {
+    "type": "flt_open_backtick",
+    "named": true
+  },
+  {
+    "type": "flt_open_brace",
+    "named": true
+  },
+  {
+    "type": "flt_open_fence",
+    "named": true
+  },
+  {
+    "type": "flt_text",
     "named": true
   },
   {

@@ -34,6 +34,10 @@ pub enum Proc<'ast> {
     StringLiteral(&'ast str),
     UriLiteral(Uri<'ast>),
 
+    /// A foreign-language term: `lambda:Term`lam x. x``. The body is guest
+    /// text and is not parsed here.
+    ForeignTerm(ForeignTerm<'ast>),
+
     SimpleType(SimpleType),
     Collection(Collection<'ast>),
 
@@ -943,6 +947,49 @@ impl<'a> LetBinding<'a> {
             rhs: vec![rhs],
         }
     }
+}
+
+// foreign-language terms
+
+/// `<selector>:<Type>` followed by an opener, a raw guest body and the
+/// matching closer.
+///
+/// Syntax only. The parser keeps the body exactly as written and records
+/// where its `${...}` holes are; it does not know the guest language.
+#[derive(Debug, PartialEq, Eq, Clone)]
+pub struct ForeignTerm<'ast> {
+    /// The identifier before the colon: `lambda` in `lambda:Term`...``.
+    pub selector: Id<'ast>,
+    /// The type after the colon, a dotted path: `Term`, `SystemF.Term`.
+    pub ty: TheoryRef<'ast>,
+    /// Which delimiters enclose the body.
+    pub opener: ForeignTermOpener,
+    /// The guest text between opener and closer, verbatim, holes included.
+    pub body: &'ast str,
+    /// Where `body` sits in the source. Empty for an empty body.
+    pub body_span: SourceSpan,
+    /// The `${...}` holes of the body, in source order.
+    pub holes: Vec<ForeignTermHole<'ast>>,
+}
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum ForeignTermOpener {
+    /// One backtick: `lambda:Term`...``.
+    Backtick,
+    /// Three backticks; the body may contain one or two in a row.
+    Fence,
+    /// Braces; the body may contain balanced braces.
+    Brace,
+}
+
+/// A `${...}` hole in a foreign-language term's body.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub struct ForeignTermHole<'ast> {
+    /// The text between `${` and `}`, exactly as written. It is meant to
+    /// name a Rholang variable; the parser does not check that it does.
+    pub name: &'ast str,
+    /// The whole hole, from `$` through `}`.
+    pub span: SourceSpan,
 }
 
 // new name declaration

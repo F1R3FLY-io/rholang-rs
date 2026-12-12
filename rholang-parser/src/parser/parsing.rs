@@ -15,8 +15,9 @@ use crate::parser::errors::{self, ParsingFailure};
 use crate::{
     SourceSpan,
     ast::{
-        AnnProc, BinaryExpOp, Bind, BundleType, Id, LetBinding, NameDecl, Names, Proc, SendType,
-        Signature, SimpleType, Source, TheoryRef, TokenStack, UnaryExpOp, Var, VarRefKind,
+        AnnProc, BinaryExpOp, Bind, BundleType, ForeignTerm, ForeignTermHole, ForeignTermOpener,
+        Id, LetBinding, NameDecl, Names, Proc, SendType, Signature, SimpleType, Source, TheoryRef,
+        TokenStack, UnaryExpOp, Var, VarRefKind,
     },
     parser::{
         ast_builder::ASTBuilder,
@@ -248,6 +249,11 @@ pub(super) fn node_to_ast<'ast>(
                     let lit_value = get_node_value(&node, source);
                     proc_stack.push(ast_builder.alloc_uri_literal(lit_value), span);
                 }
+                kind!("flt") => match parse_foreign_term(&node, source) {
+                    Some(term) => proc_stack.push(ast_builder.alloc_foreign_term(term), span),
+                    // an opener or closer is missing; reported with the syntax errors
+                    None => bad = true,
+                },
 
                 kind!("par") => {
                     let (left, right) = get_left_and_right(&node);
@@ -1574,6 +1580,69 @@ pub(super) fn node_to_ast<'ast>(
             }
         }
     }
+}
+
+/// Builds the AST node of a foreign-language term from its `flt` tree node.
+///
+/// The head and opener are one token, `selector:Type` plus the delimiter, on
+/// one line and in ASCII, so positions inside it follow from byte offsets.
+fn parse_foreign_term<'a>(node: &tree_sitter::Node, source: &'a str) -> Option<ForeignTerm<'a>> {
+    let open = node.child_by_field_id(field!("open"))?;
+    let close = node.child_by_field_id(field!("close"))?;
+    if open.is_missing() || close.is_missing() {
+        return None;
+    }
+
+    let (opener, delimiter_len) = match open.kind_id() {
+        kind!("flt_open_backtick") => (ForeignTermOpener::Backtick, 1),
+        kind!("flt_open_fence") => (ForeignTermOpener::Fence, 3),
+        kind!("flt_open_brace") => (ForeignTermOpener::Brace, 1),
+        _ => return None,
+    };
+
+    let head = get_node_value(&open, source);
+    let head = &head[..head.len() - delimiter_len];
+    let (selector, ty) = head.split_once(':')?;
+    let start: SourcePos = open.start_position().into();
+    let ty_start = SourcePos {
+        line: start.line,
+        col: start.col + selector.len() + 1,
+    };
+
+    let mut holes = Vec::new();
+    for child in node.named_children(&mut node.walk()) {
+        if child.kind_id() == kind!("flt_hole") {
+            let text = get_node_value(&child, source);
+            holes.push(ForeignTermHole {
+                name: &text[2..text.len() - 1],
+                span: child.range().into(),
+            });
+        }
+    }
+
+    Some(ForeignTerm {
+        selector: Id {
+            name: selector,
+            pos: start,
+        },
+        ty: TheoryRef {
+            path: ty,
+            span: SourceSpan {
+                start: ty_start,
+                end: SourcePos {
+                    line: ty_start.line,
+                    col: ty_start.col + ty.len(),
+                },
+            },
+        },
+        opener,
+        body: &source[open.end_byte()..close.start_byte()],
+        body_span: SourceSpan {
+            start: open.end_position().into(),
+            end: close.start_position().into(),
+        },
+        holes,
+    })
 }
 
 fn parse_decls<'a>(from: &tree_sitter::Node, source: &'a str) -> Vec<NameDecl<'a>> {
@@ -3460,6 +3529,14 @@ fn collect_ids_into<'ast>(root: AnnProc<'ast>, out: &mut BTreeSet<&'ast str>) {
             }
             Proc::VarRef { var, .. } => {
                 out.insert(var.name);
+            }
+            // A hole names a variable of the enclosing program; the selector
+            // is an identifier too. Guest text is not looked into.
+            Proc::ForeignTerm(term) => {
+                out.insert(term.selector.name);
+                for hole in &term.holes {
+                    out.insert(hole.name.trim());
+                }
             }
             Proc::Method {
                 receiver,

@@ -1,0 +1,136 @@
+=======
+Foreign term: backtick form as a send argument
+=======
+
+s!(lambda:Term`lam x. x`)
+
+---
+
+(source_file
+  (send
+    channel: (var)
+    send_type: (send_single)
+    inputs: (inputs
+      (flt
+        open: (flt_open_backtick)
+        (flt_text)
+        close: (flt_close)))))
+
+=======
+Foreign term: fenced form with backticks in the body
+=======
+
+s!(lambda:Term```a ` b `` c```)
+
+---
+
+(source_file
+  (send
+    channel: (var)
+    send_type: (send_single)
+    inputs: (inputs
+      (flt
+        open: (flt_open_fence)
+        (flt_text)
+        close: (flt_close)))))
+
+=======
+Foreign term: brace form with nested braces and holes
+=======
+
+s!(lambda:Term{ lam x. { x } ${y} { ${z} } })
+
+---
+
+(source_file
+  (send
+    channel: (var)
+    send_type: (send_single)
+    inputs: (inputs
+      (flt
+        open: (flt_open_brace)
+        (flt_text)
+        (flt_hole)
+        (flt_text)
+        (flt_hole)
+        (flt_text)
+        close: (flt_close)))))
+
+=======
+Foreign term: comment markers in the body are guest text
+=======
+
+s!(lambda:Term`a // b /* c */ d`)
+
+---
+
+(source_file
+  (send
+    channel: (var)
+    send_type: (send_single)
+    inputs: (inputs
+      (flt
+        open: (flt_open_backtick)
+        (flt_text)
+        close: (flt_close)))))
+
+=======
+Foreign term: receive pattern and where clause
+=======
+
+for(@lambda:Term`${r}` <- s where lambda:Term`${r}` == lambda:Term`lam x. x`) { Nil }
+
+---
+
+(source_file
+  (input
+    receipts: (receipts
+      (receipt
+        (linear_bind
+          names: (names
+            (quote
+              (flt
+                open: (flt_open_backtick)
+                (flt_hole)
+                close: (flt_close))))
+          input: (simple_source
+            (var)))
+        guard: (eq
+          (flt
+            open: (flt_open_backtick)
+            (flt_hole)
+            close: (flt_close))
+          (flt
+            open: (flt_open_backtick)
+            (flt_text)
+            close: (flt_close)))))
+    proc: (block
+      (nil))))
+
+=======
+Typed declaration without spaces next to a foreign term and a URI
+=======
+
+new s:Theory, out(`rho:io:stdout`) in { out!(lambda:Term`x`) }
+
+---
+
+(source_file
+  (new
+    decls: (name_decls
+      (name_decl
+        (var)
+        theory: (theory_ref
+          (var)))
+      (name_decl
+        (var)
+        uri: (uri_literal)))
+    proc: (block
+      (send
+        channel: (var)
+        send_type: (send_single)
+        inputs: (inputs
+          (flt
+            open: (flt_open_backtick)
+            (flt_text)
+            close: (flt_close)))))))

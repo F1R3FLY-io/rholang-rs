@@ -222,6 +222,7 @@ impl<'a, const S: usize> Iterator for PreorderDfsIter<'a, S> {
             | Proc::FixedPointLiteral { .. }
             | Proc::StringLiteral(_)
             | Proc::UriLiteral(_)
+            | Proc::ForeignTerm(_)
             | Proc::SimpleType(_)
             | Proc::ProcVar(_)
             | Proc::VarRef { .. }
@@ -512,6 +513,7 @@ impl<'a, const S: usize> DfsEventIter<'a, S> {
             | Proc::FixedPointLiteral { .. }
             | Proc::StringLiteral(_)
             | Proc::UriLiteral(_)
+            | Proc::ForeignTerm(_)
             | Proc::SimpleType(_)
             | Proc::ProcVar(_)
             | Proc::Eval { .. }

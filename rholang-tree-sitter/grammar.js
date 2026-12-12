@@ -8,6 +8,18 @@ module.exports = grammar({
     ],
     word: $ => $.var,
 
+    // Raw guest text inside a foreign-language term. See src/scanner.c.
+    externals: $ => [
+        $._flt_text_backtick,
+        $._flt_text_fence,
+        $._flt_text_brace,
+        $._flt_close_backtick,
+        $._flt_close_fence,
+        $._flt_close_brace,
+        $.flt_hole,
+        $._flt_error_sentinel,
+    ],
+
     supertypes: $ => [
         $._let_decls,
         $._bundle,
@@ -495,7 +507,7 @@ module.exports = grammar({
         disjunction: $ => prec.left(13, seq($._proc, '\\/', $._proc)),
         conjunction: $ => prec.left(14, seq($._proc, '/\\', $._proc)),
         negation: $ => prec(15, seq('~', $._proc)),
-        _ground_expression: $ => prec(16, choice($.block, $._literal, $.nil, $.collection, $._proc_var, $.simple_type, $.fixed_point_pattern, $.unit)),
+        _ground_expression: $ => prec(16, choice($.block, $._literal, $.nil, $.collection, $._proc_var, $.simple_type, $.fixed_point_pattern, $.unit, $.flt)),
 
         // synchronous send continuations
         sync_send_cont: $ => choice($.empty_cont, $.non_empty_cont),
@@ -687,6 +699,35 @@ module.exports = grammar({
         unit: $ => seq('(', ')'),
 
         nil: $ => 'Nil',
+
+        // Foreign-language term: `<selector>:<Type>` immediately followed by
+        // an opener, a raw guest body, and the matching closer.
+        //
+        //   lambda:Term`lam x. x`
+        //   lambda:Term```lam x. `x` ```
+        //   lambda:Term{ lam x. { x } }
+        //
+        // The head and its opener are ONE token, so no space is allowed inside
+        // it and it is longer than the bare identifier it starts with. The
+        // body is not parsed: the external scanner hands back raw text and
+        // `${...}` holes until the closer.
+        flt: $ => choice(
+            seq(
+                field('open', $.flt_open_backtick),
+                repeat(choice(alias($._flt_text_backtick, $.flt_text), $.flt_hole)),
+                field('close', alias($._flt_close_backtick, $.flt_close))),
+            seq(
+                field('open', $.flt_open_fence),
+                repeat(choice(alias($._flt_text_fence, $.flt_text), $.flt_hole)),
+                field('close', alias($._flt_close_fence, $.flt_close))),
+            seq(
+                field('open', $.flt_open_brace),
+                repeat(choice(alias($._flt_text_brace, $.flt_text), $.flt_hole)),
+                field('close', alias($._flt_close_brace, $.flt_close)))),
+
+        flt_open_backtick: $ => token(/[a-zA-Z_][a-zA-Z0-9_]*:[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*`/),
+        flt_open_fence: $ => token(/[a-zA-Z_][a-zA-Z0-9_]*:[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*```/),
+        flt_open_brace: $ => token(/[a-zA-Z_][a-zA-Z0-9_]*:[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*\{/),
 
         // Collections
         collection: $ => choice($.list, $.tuple, $.set, $.map, $.pathmap),
