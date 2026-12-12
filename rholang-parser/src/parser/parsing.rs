@@ -16,7 +16,7 @@ use crate::{
     SourceSpan,
     ast::{
         AnnProc, BinaryExpOp, Bind, BundleType, Id, LetBinding, NameDecl, Names, Proc, SendType,
-        Signature, SimpleType, Source, TokenStack, UnaryExpOp, Var, VarRefKind,
+        Signature, SimpleType, Source, TheoryRef, TokenStack, UnaryExpOp, Var, VarRefKind,
     },
     parser::{
         ast_builder::ASTBuilder,
@@ -1580,16 +1580,26 @@ fn parse_decls<'a>(from: &tree_sitter::Node, source: &'a str) -> Vec<NameDecl<'a
     let mut result = Vec::with_capacity(from.named_child_count());
 
     for decl_node in from.named_children(&mut from.walk()) {
+        if decl_node.is_error() || decl_node.is_missing() {
+            // reported with the other syntax errors once the tree has been walked
+            continue;
+        }
         let var_node = get_first_child(&decl_node);
         let id = Id {
             name: get_node_value(&var_node, source),
             pos: var_node.start_position().into(),
         };
+        let theory = decl_node
+            .child_by_field_id(field!("theory"))
+            .map(|theory_ref| TheoryRef {
+                path: get_node_value(&theory_ref, source),
+                span: theory_ref.range().into(),
+            });
         let uri = decl_node
             .child_by_field_id(field!("uri"))
             .map(|uri_literal| get_node_value(&uri_literal, source).into());
 
-        result.push(NameDecl { id, uri });
+        result.push(NameDecl { id, theory, uri });
     }
 
     result
@@ -3383,10 +3393,12 @@ fn build_agent_desugaring<'ast>(
     let new_decls = vec![
         NameDecl {
             id: this_id,
+            theory: None,
             uri: None,
         },
         NameDecl {
             id: private_id,
+            theory: None,
             uri: None,
         },
     ];

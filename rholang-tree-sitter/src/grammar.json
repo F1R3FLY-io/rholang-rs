@@ -2474,6 +2474,31 @@
               "members": [
                 {
                   "type": "STRING",
+                  "value": ":"
+                },
+                {
+                  "type": "FIELD",
+                  "name": "theory",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "theory_ref"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "STRING",
                   "value": "("
                 },
                 {
@@ -2494,6 +2519,42 @@
               "type": "BLANK"
             }
           ]
+        }
+      ]
+    },
+    "theory_ref": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "var"
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "IMMEDIATE_TOKEN",
+                "content": {
+                  "type": "STRING",
+                  "value": "."
+                }
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "IMMEDIATE_TOKEN",
+                  "content": {
+                    "type": "PATTERN",
+                    "value": "[a-zA-Z]([a-zA-Z0-9_'])*|_([a-zA-Z0-9_'])+"
+                  }
+                },
+                "named": true,
+                "value": "var"
+              }
+            ]
+          }
         }
       ]
     },

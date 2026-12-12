@@ -947,10 +947,43 @@ impl<'a> LetBinding<'a> {
 
 // new name declaration
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Clone, Copy)]
 pub struct NameDecl<'ast> {
     pub id: Id<'ast>,
+    /// The theory the channel is declared at: `new s : SystemF in ...`.
+    /// Syntax only; nothing in this crate checks it.
+    pub theory: Option<TheoryRef<'ast>>,
     pub uri: Option<Uri<'ast>>,
+}
+
+// `theory` is shown only when present, so the debug form of an untyped
+// declaration is exactly what it was before typed declarations existed.
+impl Debug for NameDecl<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut out = f.debug_struct("NameDecl");
+        out.field("id", &self.id);
+        if let Some(theory) = &self.theory {
+            out.field("theory", theory);
+        }
+        out.field("uri", &self.uri);
+        out.finish()
+    }
+}
+
+/// A reference to a theory by dotted path, written without spaces:
+/// `SystemF`, `SystemF.Term`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TheoryRef<'ast> {
+    /// The path as written, dots included.
+    pub path: &'ast str,
+    pub span: SourceSpan,
+}
+
+impl<'ast> TheoryRef<'ast> {
+    /// The identifiers of the path, in order.
+    pub fn segments(&self) -> impl Iterator<Item = &'ast str> {
+        self.path.split('.')
+    }
 }
 
 impl PartialEq for NameDecl<'_> {
@@ -1027,6 +1060,10 @@ impl Display for NameDecl<'_> {
         f.write_char('\'')?;
         f.write_str(self.id.name)?;
         f.write_char('\'')?;
+        if let Some(theory) = &self.theory {
+            f.write_str(" : ")?;
+            f.write_str(theory.path)?;
+        }
         if let Some(uri) = &self.uri {
             f.write_char('(')?;
             Display::fmt(uri, f)?;

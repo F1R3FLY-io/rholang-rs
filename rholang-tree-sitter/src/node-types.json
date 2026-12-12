@@ -10129,6 +10129,16 @@
     "type": "name_decl",
     "named": true,
     "fields": {
+      "theory": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "theory_ref",
+            "named": true
+          }
+        ]
+      },
       "uri": {
         "multiple": false,
         "required": false,
@@ -15178,6 +15188,21 @@
         },
         {
           "type": "non_empty_cont",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "theory_ref",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "var",
           "named": true
         }
       ]

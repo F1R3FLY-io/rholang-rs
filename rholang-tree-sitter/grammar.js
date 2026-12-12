@@ -505,7 +505,19 @@ module.exports = grammar({
 
         // new name declaration
         name_decls: $ => commaSep1($.name_decl),
-        name_decl: $ => seq($.var, optional(seq('(', field('uri', $.uri_literal), ')'))),
+        // `x`, `x : Theory`, `x(`uri`)`, `x : Theory(`uri`)`.
+        name_decl: $ => seq(
+            $.var,
+            optional(seq(':', field('theory', $.theory_ref))),
+            optional(seq('(', field('uri', $.uri_literal), ')'))),
+
+        // A theory reference is a dotted path of identifiers written without
+        // spaces: `SystemF`, `SystemF.Term`.
+        theory_ref: $ => seq(
+            $.var,
+            repeat(seq(
+                token.immediate('.'),
+                alias(token.immediate(/[a-zA-Z]([a-zA-Z0-9_'])*|_([a-zA-Z0-9_'])+/), $.var)))),
 
         // let declarations
         _let_decls: $ => choice(

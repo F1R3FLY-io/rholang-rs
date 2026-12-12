@@ -1,0 +1,60 @@
+=======
+Typed name declaration
+=======
+
+new s : SystemF in { Nil }
+
+---
+
+(source_file
+  (new
+    decls: (name_decls
+      (name_decl
+        (var)
+        theory: (theory_ref
+          (var))))
+    proc: (block
+      (nil))))
+
+=======
+Typed, untyped and URI declarations mixed
+=======
+
+new a, s : SystemF, out(`rho:io:stdout`) in { Nil }
+
+---
+
+(source_file
+  (new
+    decls: (name_decls
+      (name_decl
+        (var))
+      (name_decl
+        (var)
+        theory: (theory_ref
+          (var)))
+      (name_decl
+        (var)
+        uri: (uri_literal)))
+    proc: (block
+      (nil))))
+
+=======
+Typed declaration with a dotted theory path and a URI
+=======
+
+new out:SystemF.Term(`rho:io:stdout`) in { Nil }
+
+---
+
+(source_file
+  (new
+    decls: (name_decls
+      (name_decl
+        (var)
+        theory: (theory_ref
+          (var)
+          (var))
+        uri: (uri_literal)))
+    proc: (block
+      (nil))))
