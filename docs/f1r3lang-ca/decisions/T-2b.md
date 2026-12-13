@@ -92,6 +92,17 @@ and the programs in `demos/flt-assay-desk` and `demos/flt-church-desk`.
     `_:Term` is a head and `x':Term` is not, although `x'` is a valid Rholang
     variable.
 
+## Open, for Meredith and Dylon
+
+18. **A bare `$` in guest text is rejected** (item 11). This follows the
+    source lexer, but it means a guest language cannot use `$` in its own
+    syntax at all. **Proposed change, not made:** treat `$` as ordinary guest
+    text unless it is immediately followed by `{`, in all three body forms, so
+    that only `${` opens a hole. If adopted it has to change in both places,
+    this scanner and the source lexer's raw modes, or the two surfaces accept
+    different programs. Recorded 2026-12-12 at the manager's direction;
+    nothing changes until they decide.
+
 ## Evidence
 
 15. All 13 `.rho` programs in the two demo directories parse here without
