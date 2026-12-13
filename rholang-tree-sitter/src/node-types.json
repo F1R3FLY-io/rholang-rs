@@ -14484,6 +14484,16 @@
     "type": "signed_cont",
     "named": true,
     "fields": {
+      "limit": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "long_literal",
+            "named": true
+          }
+        ]
+      },
       "proc": {
         "multiple": true,
         "required": true,
@@ -14710,6 +14720,16 @@
           },
           {
             "type": "var_ref",
+            "named": true
+          }
+        ]
+      },
+      "sig": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "signature",
             "named": true
           }
         ]

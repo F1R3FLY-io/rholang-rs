@@ -1,0 +1,98 @@
+=======
+Signed continuation with a trailing seal
+=======
+
+for(x <- c){% Nil %}[t]
+
+---
+
+(source_file
+  (input
+    receipts: (receipts
+      (receipt
+        (linear_bind
+          names: (names
+            (var))
+          input: (simple_source
+            (var)))))
+    proc: (signed_cont
+      proc: (nil)
+      sig: (signature
+        (ground_sig
+          name: (var))))))
+
+=======
+Signed continuation with a seal and a limit
+=======
+
+for(x <- c){% Nil %}[t; 100]
+
+---
+
+(source_file
+  (input
+    receipts: (receipts
+      (receipt
+        (linear_bind
+          names: (names
+            (var))
+          input: (simple_source
+            (var)))))
+    proc: (signed_cont
+      proc: (nil)
+      sig: (signature
+        (ground_sig
+          name: (var)))
+      limit: (long_literal))))
+
+=======
+Signed continuation without a seal is unchanged
+=======
+
+for(x <- c){% Nil %}
+
+---
+
+(source_file
+  (input
+    receipts: (receipts
+      (receipt
+        (linear_bind
+          names: (names
+            (var))
+          input: (simple_source
+            (var)))))
+    proc: (signed_cont
+      proc: (nil))))
+
+=======
+Normative where form: sealed guard, sealed continuation, outer seal
+=======
+
+{% for( x <- c where {% true %}[t1] ){% Nil %}[t2] %}[s]
+
+---
+
+(source_file
+  (signed_term
+    proc: (input
+      receipts: (receipts
+        (receipt
+          (linear_bind
+            names: (names
+              (var))
+            input: (simple_source
+              (var)))
+          guard: (signed_term
+            proc: (bool_literal)
+            sig: (signature
+              (ground_sig
+                name: (var))))))
+      proc: (signed_cont
+        proc: (nil)
+        sig: (signature
+          (ground_sig
+            name: (var)))))
+    sig: (signature
+      (ground_sig
+        name: (var)))))
