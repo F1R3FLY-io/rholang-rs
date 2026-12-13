@@ -259,9 +259,19 @@ module.exports = grammar({
         )),
 
         // Greg app:concrete PSignedInput: a signed receive continuation
-        // `for(...) {% SignedProc %}` (the body is a signed process, no trailing
-        // `[s]` — the wrapper-with-signature `{% P %}[s]` is the OUTER signed_term).
-        signed_cont: $ => prec(2, seq('{%', field('proc', $._proc), '%}')),
+        // `for(...) {% SignedProc %}`. An optional seal may follow it,
+        // `for(...) {% P %}[t]`, with the same `[ sig ; limit ]` as a signed
+        // term. A sealed continuation is the signed term `{% P %}[t]` standing
+        // as the body: it means exactly `for(...) { {% P %}[t] }`. A `[` right
+        // after the `%}` of a continuation always belongs to it.
+        signed_cont: $ => prec.right(2, seq(
+            '{%', field('proc', $._proc), '%}',
+            optional(seq(
+                '[', field('sig', $.signature),
+                optional(seq(';', field('limit', $.long_literal))),
+                ']'
+            ))
+        )),
 
         // f1r3lang-with-monads Stage B (single `group` with §4.4 `&`
         // and §4.5 `where`): the `foreach` comprehension.

@@ -656,8 +656,20 @@ pub(super) fn node_to_ast<'ast>(
                     continue 'parse;
                 }
 
-                // Cost-accounted Rholang: signed term {% P %}[ s ].
-                kind!("signed_term") => {
+                // Greg `app:concrete` PSignedInput: a signed receive continuation
+                // `for(...) {% P %}` with no seal — unwrap the `{% %}` to its inner
+                // process (the K=Par polymorphism marker carries no extra lowering;
+                // the body P is normalized as-is, signed terms inside it included).
+                kind!("signed_cont") if node.child_by_field_id(field!("sig")).is_none() => {
+                    node = get_field(&node, field!("proc"));
+                    continue 'parse;
+                }
+
+                // Cost-accounted Rholang: signed term {% P %}[ s ]. A sealed
+                // continuation `for(...) {% P %}[ s ]` is the same term in body
+                // position and is built here too, so it cannot differ from the
+                // block spelling `for(...) { {% P %}[ s ] }`.
+                kind!("signed_term") | kind!("signed_cont") => {
                     let proc_node = get_field(&node, field!("proc"));
                     let sig_node = get_field(&node, field!("sig"));
                     let limit = match node.child_by_field_name("limit") {
@@ -732,15 +744,6 @@ pub(super) fn node_to_ast<'ast>(
                         cont_stack.push(K::EvalDelayed(*n));
                     }
                     // Fall through to apply_cont (no body to descend into).
-                }
-
-                // Greg `app:concrete` PSignedInput: a signed receive continuation
-                // `for(...) {% P %}` — unwrap the `{% %}` to its inner process (the
-                // K=Par polymorphism marker carries no extra lowering; the body P is
-                // normalized as-is, signed terms inside it included).
-                kind!("signed_cont") => {
-                    node = get_field(&node, field!("proc"));
-                    continue 'parse;
                 }
 
                 kind!("new") => {
