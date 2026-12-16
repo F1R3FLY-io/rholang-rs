@@ -379,6 +379,7 @@ module.exports = grammar({
             $.matches,
             $.method,
             $.mod,
+            $.modality,
             $.mult,
             $.neg,
             $.negation,
@@ -517,6 +518,14 @@ module.exports = grammar({
         disjunction: $ => prec.left(13, seq($._proc, '\\/', $._proc)),
         conjunction: $ => prec.left(14, seq($._proc, '/\\', $._proc)),
         negation: $ => prec(15, seq('~', $._proc)),
+
+        // Modal condition: `<|K|> phi` and `<|K; r|> phi`. A prefix operator
+        // that binds like `~`. The label, from `<|` through `|>`, is ONE
+        // token: what stands between the delimiters is text of the theory
+        // and is not parsed here. It may contain `|` and `>`, but it ends at
+        // the first `|>`.
+        modality: $ => prec(15, seq(field('label', $.modal_label), field('body', $._proc))),
+        modal_label: $ => token(/<\|([^|]|\|+[^|>])*\|+>/),
         _ground_expression: $ => prec(16, choice($.block, $._literal, $.nil, $.collection, $._proc_var, $.simple_type, $.fixed_point_pattern, $.unit, $.flt)),
 
         // synchronous send continuations
