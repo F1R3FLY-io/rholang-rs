@@ -630,6 +630,8 @@ impl UnaryExpOp {
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum BinaryExpOp {
+    /// `a implies b`, in a where-clause condition.
+    Implies,
     Or,
     And,
     Matches,

@@ -7,6 +7,8 @@ use std::fmt::{Debug, Display, Write};
 
 pub mod ast;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod cond;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod parser;
 #[cfg(target_arch = "wasm32")]
 pub mod parser_wasm;

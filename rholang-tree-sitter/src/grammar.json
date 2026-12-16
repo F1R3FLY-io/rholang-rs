@@ -1438,6 +1438,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "implies"
+        },
+        {
+          "type": "SYMBOL",
           "name": "mult"
         },
         {
@@ -1473,6 +1477,27 @@
           "name": "var_ref"
         }
       ]
+    },
+    "implies": {
+      "type": "PREC_RIGHT",
+      "value": 3,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_proc"
+          },
+          {
+            "type": "STRING",
+            "value": "implies"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_proc"
+          }
+        ]
+      }
     },
     "or": {
       "type": "PREC_LEFT",
@@ -2407,7 +2432,7 @@
     },
     "modality": {
       "type": "PREC",
-      "value": 15,
+      "value": 10,
       "content": {
         "type": "SEQ",
         "members": [
@@ -2434,7 +2459,7 @@
       "type": "TOKEN",
       "content": {
         "type": "PATTERN",
-        "value": "<\\|([^|]|\\|+[^|>])*\\|+>"
+        "value": "<\\|([^|`]|`[^`]*`|\\|+([^|>`]|`[^`]*`))*\\|+>"
       }
     },
     "_ground_expression": {
@@ -4572,6 +4597,10 @@
       {
         "type": "STRING",
         "value": "matches"
+      },
+      {
+        "type": "STRING",
+        "value": "implies"
       },
       {
         "type": "STRING",

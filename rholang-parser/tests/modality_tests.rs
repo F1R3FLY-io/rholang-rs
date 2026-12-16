@@ -55,7 +55,11 @@ fn the_plain_form_parses_in_a_where_clause() {
     assert_eq!(modality.kernel_span, span(1, 22, 23));
     assert_eq!(modality.grade, None);
     assert!(is_var(modality.body, "x"));
-    assert_eq!(condition.span, span(1, 20, 27), "the node spans the label and the condition");
+    assert_eq!(
+        condition.span,
+        span(1, 20, 27),
+        "the node spans the label and the condition"
+    );
 }
 
 #[test]
@@ -76,7 +80,10 @@ fn both_forms_parse_alone() {
     let plain = modality(parse_one(&parser, "<|K|> x"));
     assert_eq!((plain.kernel, plain.grade), ("K", None));
     let graded = modality(parse_one(&parser, "<|K; r|> x"));
-    assert_eq!((graded.kernel, graded.grade.map(|grade| grade.text)), ("K", Some(" r")));
+    assert_eq!(
+        (graded.kernel, graded.grade.map(|grade| grade.text)),
+        ("K", Some(" r"))
+    );
 }
 
 #[test]
@@ -84,7 +91,10 @@ fn the_kernel_is_kept_verbatim_and_may_hold_bars_and_brackets() {
     let parser = RholangParser::new();
     let source = "<| a | b |> x";
     let plain = modality(parse_one(&parser, source));
-    assert_eq!(plain.kernel, " a | b ", "white space and `|` are kept as written");
+    assert_eq!(
+        plain.kernel, " a | b ",
+        "white space and `|` are kept as written"
+    );
     assert_eq!(plain.kernel_span, span(1, 3, 10));
 
     let nested = modality(parse_one(&parser, "<|f(a; b) | [c; d] > e || g; 0.5|> x"));
@@ -92,10 +102,16 @@ fn the_kernel_is_kept_verbatim_and_may_hold_bars_and_brackets() {
     assert_eq!(nested.grade.map(|grade| grade.text), Some(" 0.5"));
 
     let quoted = modality(parse_one(&parser, r#"<|say("a;b"); r|> x"#));
-    assert_eq!(quoted.kernel, r#"say("a;b")"#, "a `;` in a string does not end the kernel");
+    assert_eq!(
+        quoted.kernel, r#"say("a;b")"#,
+        "a `;` in a string does not end the kernel"
+    );
 
     let trailing_bar = modality(parse_one(&parser, "<|a ||> x"));
-    assert_eq!(trailing_bar.kernel, "a |", "the label ends at the first `|>`");
+    assert_eq!(
+        trailing_bar.kernel, "a |",
+        "the label ends at the first `|>`"
+    );
 }
 
 #[test]
@@ -118,7 +134,10 @@ fn a_kernel_on_several_lines_has_a_span_on_several_lines() {
 fn check_under_not(source: &str) {
     let parser = RholangParser::new();
     match guard(&parser, source).proc {
-        Proc::UnaryExp { op: UnaryExpOp::Not, arg } => assert!(is_var(modality(*arg).body, "x")),
+        Proc::UnaryExp {
+            op: UnaryExpOp::Not,
+            arg,
+        } => assert!(is_var(modality(*arg).body, "x")),
         other => panic!("expected `not`, found {other:?}"),
     }
 }
@@ -126,7 +145,11 @@ fn check_under_not(source: &str) {
 fn check_under_binary(source: &str, op: BinaryExpOp) {
     let parser = RholangParser::new();
     match guard(&parser, source).proc {
-        Proc::BinaryExp { op: found, left, right } => {
+        Proc::BinaryExp {
+            op: found,
+            left,
+            right,
+        } => {
             assert_eq!(*found, op);
             assert!(is_var(modality(*left).body, "x"));
             assert!(is_var(modality(*right).body, "y"));
@@ -152,8 +175,15 @@ fn both_forms_parse_under_not_and_or() {
 fn a_modality_binds_like_negation() {
     let parser = RholangParser::new();
     match parse_one(&parser, "<|K|> x and y").proc {
-        Proc::BinaryExp { op: BinaryExpOp::And, left, right } => {
-            assert!(is_var(modality(*left).body, "x"), "the modality takes `x`, not `x and y`");
+        Proc::BinaryExp {
+            op: BinaryExpOp::And,
+            left,
+            right,
+        } => {
+            assert!(
+                is_var(modality(*left).body, "x"),
+                "the modality takes `x`, not `x and y`"
+            );
             assert!(is_var(*right, "y"));
         }
         other => panic!("expected `and`, found {other:?}"),
@@ -161,16 +191,28 @@ fn a_modality_binds_like_negation() {
     let under_modality = modality(parse_one(&parser, "<|K|> ~x"));
     assert!(matches!(
         under_modality.body.proc,
-        Proc::UnaryExp { op: UnaryExpOp::Negation, .. }
+        Proc::UnaryExp {
+            op: UnaryExpOp::Negation,
+            ..
+        }
     ));
     match parse_one(&parser, "~ <|K|> x").proc {
-        Proc::UnaryExp { op: UnaryExpOp::Negation, arg } => assert!(is_var(modality(*arg).body, "x")),
+        Proc::UnaryExp {
+            op: UnaryExpOp::Negation,
+            arg,
+        } => assert!(is_var(modality(*arg).body, "x")),
         other => panic!("expected `~`, found {other:?}"),
     }
     let twice = modality(parse_one(&parser, "<|K|> <|L; r|> x"));
     assert_eq!(modality(twice.body).kernel, "L");
     let grouped = modality(parse_one(&parser, "<|K|> { x and y }"));
-    assert!(matches!(grouped.body.proc, Proc::BinaryExp { op: BinaryExpOp::And, .. }));
+    assert!(matches!(
+        grouped.body.proc,
+        Proc::BinaryExp {
+            op: BinaryExpOp::And,
+            ..
+        }
+    ));
 }
 
 #[test]
@@ -184,7 +226,10 @@ fn programs_near_the_new_tokens_parse_as_before() {
         "match x { y where y > 1 => Nil _ => Nil }",
         "for (@x <- a where x <= 3 or x > 5) { Nil }",
     ] {
-        assert!(matches!(parser.parse(source), Validated::Good(_)), "{source}");
+        assert!(
+            matches!(parser.parse(source), Validated::Good(_)),
+            "{source}"
+        );
     }
 }
 
@@ -192,5 +237,8 @@ fn programs_near_the_new_tokens_parse_as_before() {
 fn an_unclosed_label_is_a_parse_error() {
     let parser = RholangParser::new();
     assert!(matches!(parser.parse("<|K x"), Validated::Fail(_)));
-    assert!(matches!(parser.parse("<|K|>"), Validated::Fail(_)), "a modality needs a condition");
+    assert!(
+        matches!(parser.parse("<|K|>"), Validated::Fail(_)),
+        "a modality needs a condition"
+    );
 }

@@ -17,8 +17,7 @@ use crate::{
     ast::{
         AnnProc, BinaryExpOp, Bind, BundleType, ForeignTerm, ForeignTermHole, ForeignTermOpener,
         Id, LetBinding, Modality, ModalityGrade, NameDecl, Names, Proc, SendType, Signature,
-        SimpleType, Source, TheoryRef,
-        TokenStack, UnaryExpOp, Var, VarRefKind,
+        SimpleType, Source, TheoryRef, TokenStack, UnaryExpOp, Var, VarRefKind,
     },
     parser::{
         ast_builder::ASTBuilder,
@@ -499,6 +498,7 @@ pub(super) fn node_to_ast<'ast>(
                     continue 'parse;
                 }
                 kind!("or")
+                | kind!("implies")
                 | kind!("and")
                 | kind!("matches")
                 | kind!("eq")
@@ -520,6 +520,7 @@ pub(super) fn node_to_ast<'ast>(
                     let (left, right) = get_left_and_right(&node);
                     cont_stack.push(K::ConsumeBinaryExp {
                         op: match node.kind_id() {
+                            kind!("implies") => BinaryExpOp::Implies,
                             kind!("or") => BinaryExpOp::Or,
                             kind!("and") => BinaryExpOp::And,
                             kind!("matches") => BinaryExpOp::Matches,

@@ -8,7 +8,7 @@
 // piece of body and returns one of
 //
 //   text   a maximal run of guest text
-//   hole   `${...}`, everything up to the first `}`
+//   hole   `${...}`, up to the `}` that balances it (see scan_hole_rest)
 //   close  the closer for the opener that started the body
 //
 // Which body it is in is known from the symbols the parser will accept. The
@@ -64,6 +64,85 @@ void tree_sitter_rholang_external_scanner_deserialize(void *payload, const char 
 
 typedef enum { BODY_BACKTICK, BODY_FENCE, BODY_BRACE } Body;
 
+// The rest of a hole, from just after its `${` to just after the `}` that
+// closes it.
+//
+// A hole may hold a condition (`${_ : <cond>}`), and a condition may hold
+// templates with holes of their own, so the closing brace is the one that
+// balances: braces nest, and inside a backquoted or fenced template only
+// `${` opens anything. A double-quoted string is passed over whole. The
+// nesting is followed with a small fixed stack; deeper than that, or an
+// end of input, and there is no hole.
+#define HOLE_STACK 64
+enum { IN_BRACE, IN_BACKTICK, IN_FENCE };
+
+static bool scan_hole_rest(TSLexer *lexer) {
+    uint8_t stack[HOLE_STACK];
+    unsigned depth = 0;
+    stack[depth++] = IN_BRACE; // the hole itself
+
+    while (!lexer->eof(lexer)) {
+        int32_t c = lexer->lookahead;
+        uint8_t in = stack[depth - 1];
+
+        if (in == IN_BRACE) {
+            lexer->advance(lexer, false);
+            if (c == '}') {
+                if (--depth == 0) return true;
+            } else if (c == '{') {
+                if (depth == HOLE_STACK) return false;
+                stack[depth++] = IN_BRACE;
+            } else if (c == '`') {
+                if (depth == HOLE_STACK) return false;
+                if (lexer->lookahead == '`') {
+                    lexer->advance(lexer, false);
+                    if (lexer->lookahead == '`') {
+                        lexer->advance(lexer, false);
+                        stack[depth++] = IN_FENCE;
+                    }
+                    // two backquotes: an empty backquoted template
+                } else {
+                    stack[depth++] = IN_BACKTICK;
+                }
+            } else if (c == '"') {
+                while (!lexer->eof(lexer) && lexer->lookahead != '"') {
+                    if (lexer->lookahead == '\\') lexer->advance(lexer, false);
+                    if (!lexer->eof(lexer)) lexer->advance(lexer, false);
+                }
+                if (lexer->eof(lexer)) return false;
+                lexer->advance(lexer, false);
+            }
+            continue;
+        }
+
+        // inside a template: text, holes, and the closer
+        if (c == '$') {
+            lexer->advance(lexer, false);
+            if (lexer->lookahead == '{') {
+                lexer->advance(lexer, false);
+                if (depth == HOLE_STACK) return false;
+                stack[depth++] = IN_BRACE;
+            }
+            continue;
+        }
+        if (c == '`') {
+            lexer->advance(lexer, false);
+            if (in == IN_BACKTICK) {
+                depth--;
+            } else if (lexer->lookahead == '`') {
+                lexer->advance(lexer, false);
+                if (lexer->lookahead == '`') {
+                    lexer->advance(lexer, false);
+                    depth--;
+                }
+            }
+            continue;
+        }
+        lexer->advance(lexer, false);
+    }
+    return false;
+}
+
 static bool scan_body(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols, Body body) {
     enum TokenType text = body == BODY_BACKTICK ? FLT_TEXT_BACKTICK
         : body == BODY_FENCE ? FLT_TEXT_FENCE : FLT_TEXT_BRACE;
@@ -98,14 +177,10 @@ static bool scan_body(Scanner *scanner, TSLexer *lexer, const bool *valid_symbol
                 // already passed the `$`, so finish from the `{`.
                 if (!valid_symbols[FLT_HOLE]) return false;
                 lexer->advance(lexer, false); // {
-                while (!lexer->eof(lexer)) {
-                    int32_t h = lexer->lookahead;
-                    lexer->advance(lexer, false);
-                    if (h == '}') {
-                        lexer->mark_end(lexer);
-                        lexer->result_symbol = FLT_HOLE;
-                        return true;
-                    }
+                if (scan_hole_rest(lexer)) {
+                    lexer->mark_end(lexer);
+                    lexer->result_symbol = FLT_HOLE;
+                    return true;
                 }
                 return false;
             }
