@@ -132,6 +132,12 @@ fn resolve_unguarded<'a>(db: &mut SemanticDb<'a>, stack: &mut BindingStack, this
             resolve_rec(db, stack, proc);
         }
 
+        // The kernel and the grade are text of a theory and name nothing
+        // here; the condition is ordinary Rholang.
+        Modality(modality) => {
+            resolve_rec(db, stack, &modality.body);
+        }
+
         IfThenElse {
             condition,
             if_true,

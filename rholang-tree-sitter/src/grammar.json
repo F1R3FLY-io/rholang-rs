@@ -1434,6 +1434,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "modality"
+        },
+        {
+          "type": "SYMBOL",
           "name": "mult"
         },
         {
@@ -2399,6 +2403,38 @@
             "name": "_proc"
           }
         ]
+      }
+    },
+    "modality": {
+      "type": "PREC",
+      "value": 15,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "label",
+            "content": {
+              "type": "SYMBOL",
+              "name": "modal_label"
+            }
+          },
+          {
+            "type": "FIELD",
+            "name": "body",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_proc"
+            }
+          }
+        ]
+      }
+    },
+    "modal_label": {
+      "type": "TOKEN",
+      "content": {
+        "type": "PATTERN",
+        "value": "<\\|([^|]|\\|+[^|>])*\\|+>"
       }
     },
     "_ground_expression": {

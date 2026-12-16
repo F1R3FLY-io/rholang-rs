@@ -90,7 +90,8 @@ impl<'a, const S: usize> Iterator for PreorderDfsIter<'a, S> {
             }
             Proc::New { proc: inner, .. }
             | Proc::Bundle { proc: inner, .. }
-            | Proc::UnaryExp { arg: inner, .. } => {
+            | Proc::UnaryExp { arg: inner, .. }
+            | Proc::Modality(crate::ast::Modality { body: inner, .. }) => {
                 self.stack.push(inner);
             }
 
@@ -424,7 +425,8 @@ impl<'a, const S: usize> DfsEventIter<'a, S> {
 
             Proc::New { proc: inner, .. }
             | Proc::Bundle { proc: inner, .. }
-            | Proc::UnaryExp { arg: inner, .. } => {
+            | Proc::UnaryExp { arg: inner, .. }
+            | Proc::Modality(crate::ast::Modality { body: inner, .. }) => {
                 self.stack.push(Frame::Node(inner));
             }
 

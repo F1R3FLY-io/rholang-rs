@@ -127,6 +127,10 @@ impl<'ast> ASTBuilder<'ast> {
         self.arena.alloc(Proc::ForeignTerm(term))
     }
 
+    pub(crate) fn alloc_modality(&self, modality: crate::ast::Modality<'ast>) -> &Proc<'ast> {
+        self.arena.alloc(Proc::Modality(modality))
+    }
+
     pub fn alloc_simple_type(&self, value: SimpleType) -> &Proc<'ast> {
         self.arena.alloc(Proc::SimpleType(value))
     }

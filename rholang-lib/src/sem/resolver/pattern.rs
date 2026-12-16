@@ -202,6 +202,9 @@ fn resolve_proc_pattern_rec<'a>(
                 )
             }
         }
+        Modality(modality) => {
+            resolve_proc_pattern_rec(db, env, res, &modality.body);
+        }
         UnaryExp { arg, op } => {
             let connective = op.is_connective();
 
