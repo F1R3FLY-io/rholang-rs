@@ -1,0 +1,96 @@
+====================
+Modal condition in a where clause
+====================
+
+for (@x <- a where <|K|> x) { Nil }
+
+---
+
+(source_file
+  (input
+    (receipts
+      (receipt
+        (linear_bind
+          (names
+            (quote
+              (var)))
+          (simple_source
+            (var)))
+        (modality
+          (modal_label)
+          (var))))
+    (block
+      (nil))))
+
+====================
+Graded modal condition in a where clause
+====================
+
+for (@x <- a where <|K; r|> x) { Nil }
+
+---
+
+(source_file
+  (input
+    (receipts
+      (receipt
+        (linear_bind
+          (names
+            (quote
+              (var)))
+          (simple_source
+            (var)))
+        (modality
+          (modal_label)
+          (var))))
+    (block
+      (nil))))
+
+====================
+Modal conditions under not, and, or
+====================
+
+for (@x <- a where not <|K|> x and <|a | b; r|> y or <|L|> z) { Nil }
+
+---
+
+(source_file
+  (input
+    (receipts
+      (receipt
+        (linear_bind
+          (names
+            (quote
+              (var)))
+          (simple_source
+            (var)))
+        (or
+          (and
+            (not
+              (modality
+                (modal_label)
+                (var)))
+            (modality
+              (modal_label)
+              (var)))
+          (modality
+            (modal_label)
+            (var)))))
+    (block
+      (nil))))
+
+====================
+A modality binds like negation
+====================
+
+<|K|> ~x and y
+
+---
+
+(source_file
+  (and
+    (modality
+      (modal_label)
+      (negation
+        (var)))
+    (var)))

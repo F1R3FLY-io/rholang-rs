@@ -16,8 +16,8 @@ use crate::{
     SourceSpan,
     ast::{
         AnnProc, BinaryExpOp, Bind, BundleType, ForeignTerm, ForeignTermHole, ForeignTermOpener,
-        Id, LetBinding, NameDecl, Names, Proc, SendType, Signature, SimpleType, Source, TheoryRef,
-        TokenStack, UnaryExpOp, Var, VarRefKind,
+        Id, LetBinding, Modality, ModalityGrade, NameDecl, Names, Proc, SendType, Signature,
+        SimpleType, Source, TheoryRef, TokenStack, UnaryExpOp, Var, VarRefKind,
     },
     parser::{
         ast_builder::ASTBuilder,
@@ -498,6 +498,7 @@ pub(super) fn node_to_ast<'ast>(
                     continue 'parse;
                 }
                 kind!("or")
+                | kind!("implies")
                 | kind!("and")
                 | kind!("matches")
                 | kind!("eq")
@@ -519,6 +520,7 @@ pub(super) fn node_to_ast<'ast>(
                     let (left, right) = get_left_and_right(&node);
                     cont_stack.push(K::ConsumeBinaryExp {
                         op: match node.kind_id() {
+                            kind!("implies") => BinaryExpOp::Implies,
                             kind!("or") => BinaryExpOp::Or,
                             kind!("and") => BinaryExpOp::And,
                             kind!("matches") => BinaryExpOp::Matches,
@@ -543,6 +545,16 @@ pub(super) fn node_to_ast<'ast>(
                     });
                     cont_stack.push(K::EvalDelayed(right));
                     node = left;
+                    continue 'parse;
+                }
+                kind!("modality") => {
+                    let label_node = get_field(&node, field!("label"));
+                    let body_node = get_field(&node, field!("body"));
+                    cont_stack.push(K::ConsumeModality {
+                        label: parse_modal_label(&label_node, source),
+                        span,
+                    });
+                    node = body_node;
                     continue 'parse;
                 }
                 kind!("neg") | kind!("not") | kind!("negation") => {
@@ -1585,6 +1597,83 @@ pub(super) fn node_to_ast<'ast>(
     }
 }
 
+/// The parts of a `modal_label` token, `<|K|>` or `<|K; r|>`.
+#[derive(Clone, Copy)]
+struct ModalLabel<'a> {
+    kernel: &'a str,
+    kernel_span: SourceSpan,
+    grade: Option<ModalityGrade<'a>>,
+}
+
+/// The position reached from `start` after `text`. Columns count bytes, as
+/// tree-sitter counts them.
+fn advance(start: SourcePos, text: &str) -> SourcePos {
+    let mut pos = start;
+    for byte in text.bytes() {
+        if byte == b'\n' {
+            pos.line += 1;
+            pos.col = 1;
+        } else {
+            pos.col += 1;
+        }
+    }
+    pos
+}
+
+/// Splits a `modal_label` token into `K` and the optional `r`.
+///
+/// `K` ends at the first `;` that is outside every `()`, `[]`, `{}`, string
+/// and backtick quote. Nothing else of the text is looked at.
+fn parse_modal_label<'a>(node: &tree_sitter::Node, source: &'a str) -> ModalLabel<'a> {
+    let token = get_node_value(node, source);
+    let inner = &token[2..token.len() - 2];
+    let inner_start = advance(node.start_position().into(), "<|");
+
+    let mut depth = 0_usize;
+    let mut quote: Option<u8> = None;
+    let mut escaped = false;
+    let mut split = None;
+    for (index, byte) in inner.bytes().enumerate() {
+        match quote {
+            Some(_) if escaped => escaped = false,
+            Some(b'"') if byte == b'\\' => escaped = true,
+            Some(open) if byte == open => quote = None,
+            Some(_) => {}
+            None => match byte {
+                b'"' | b'`' => quote = Some(byte),
+                b'(' | b'[' | b'{' => depth += 1,
+                b')' | b']' | b'}' => depth = depth.saturating_sub(1),
+                b';' if depth == 0 => {
+                    split = Some(index);
+                    break;
+                }
+                _ => {}
+            },
+        }
+    }
+
+    let part = |from: usize, to: usize| {
+        let start = advance(inner_start, &inner[..from]);
+        (
+            &inner[from..to],
+            SourceSpan {
+                start,
+                end: advance(start, &inner[from..to]),
+            },
+        )
+    };
+    let (kernel, kernel_span) = part(0, split.unwrap_or(inner.len()));
+    let grade = split.map(|at| {
+        let (text, span) = part(at + 1, inner.len());
+        ModalityGrade { text, span }
+    });
+    ModalLabel {
+        kernel,
+        kernel_span,
+        grade,
+    }
+}
+
 /// Builds the AST node of a foreign-language term from its `flt` tree node.
 ///
 /// The head and opener are one token, `selector:Type` plus the delimiter, on
@@ -2105,6 +2194,16 @@ fn apply_cont<'tree, 'ast>(
                             }),
                         K::ConsumeUnaryExp { op, span } => proc_stack
                             .replace_top(|top| ast_builder.alloc_unary_exp(op, top).ann(span)),
+                        K::ConsumeModality { label, span } => proc_stack.replace_top(|body| {
+                            ast_builder
+                                .alloc_modality(Modality {
+                                    kernel: label.kernel,
+                                    kernel_span: label.kernel_span,
+                                    grade: label.grade,
+                                    body,
+                                })
+                                .ann(span)
+                        }),
                         K::ConsumeFixedPointPattern { span } => proc_stack.replace_top(|scale| {
                             ast_builder.alloc_fixed_point_pattern(Some(scale)).ann(span)
                         }),
@@ -2283,6 +2382,10 @@ enum K<'tree, 'ast> {
     },
     ConsumeUnaryExp {
         op: UnaryExpOp,
+        span: SourceSpan,
+    },
+    ConsumeModality {
+        label: ModalLabel<'ast>,
         span: SourceSpan,
     },
     ConsumeFixedPointPattern {
@@ -2484,6 +2587,11 @@ impl Debug for K<'_, '_> {
             Self::ConsumeTuple { arity, span } => f
                 .debug_struct("ConsumeTuple")
                 .field("arity", arity)
+                .field("span", span)
+                .finish(),
+            Self::ConsumeModality { label, span } => f
+                .debug_struct("ConsumeModality")
+                .field("kernel", &label.kernel)
                 .field("span", span)
                 .finish(),
             Self::ConsumeUnaryExp { op, span } => f
@@ -3562,6 +3670,11 @@ fn collect_ids_into<'ast>(root: AnnProc<'ast>, out: &mut BTreeSet<&'ast str>) {
             }
             Proc::UnaryExp { arg, .. } => {
                 stack.push(*arg);
+            }
+            // The kernel and the grade are text of a theory; they are not
+            // looked into. The condition is ordinary Rholang.
+            Proc::Modality(modality) => {
+                stack.push(modality.body);
             }
             Proc::Bundle { proc: inner, .. } => {
                 stack.push(*inner);

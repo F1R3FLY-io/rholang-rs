@@ -1,0 +1,178 @@
+==================
+Condition: implies is lowest and right associative
+==================
+for(@x <- c where x matches T:S`a` or T:S`b` implies T:S`c` implies true) { Nil }
+---
+
+(source_file
+  (input
+    (receipts
+      (receipt
+        (linear_bind
+          (names
+            (quote
+              (var)))
+          (simple_source
+            (var)))
+        (implies
+          (or
+            (matches
+              (var)
+              (flt
+                (flt_open_backtick)
+                (flt_text)
+                (flt_close)))
+            (flt
+              (flt_open_backtick)
+              (flt_text)
+              (flt_close)))
+          (implies
+            (flt
+              (flt_open_backtick)
+              (flt_text)
+              (flt_close))
+            (bool_literal)))))
+    (block
+      (nil))))
+
+==================
+Condition: own step, with and and not
+==================
+for(@x <- c where x matches <||> T:S`f(${b:Bool})` and not T:S`g(${_})`) { Nil }
+---
+
+(source_file
+  (input
+    (receipts
+      (receipt
+        (linear_bind
+          (names
+            (quote
+              (var)))
+          (simple_source
+            (var)))
+        (and
+          (matches
+            (var)
+            (modality
+              (modal_label)
+              (flt
+                (flt_open_backtick)
+                (flt_text)
+                (flt_hole)
+                (flt_text)
+                (flt_close))))
+          (not
+            (flt
+              (flt_open_backtick)
+              (flt_text)
+              (flt_hole)
+              (flt_text)
+              (flt_close))))))
+    (block
+      (nil))))
+
+==================
+Condition: a hole that holds a condition with a template of its own
+==================
+for(@x <- c where x matches R:P`a ${_ : R:Q`b ${_ : <||> true} c`} d`) { Nil }
+---
+
+(source_file
+  (input
+    (receipts
+      (receipt
+        (linear_bind
+          (names
+            (quote
+              (var)))
+          (simple_source
+            (var)))
+        (matches
+          (var)
+          (flt
+            (flt_open_backtick)
+            (flt_text)
+            (flt_hole)
+            (flt_text)
+            (flt_close)))))
+    (block
+      (nil))))
+
+==================
+Condition: a context whose template text holds |>
+==================
+for(@x <- c where x matches <|R:P`a |> b ${[]}`; 1/2|> true) { Nil }
+---
+
+(source_file
+  (input
+    (receipts
+      (receipt
+        (linear_bind
+          (names
+            (quote
+              (var)))
+          (simple_source
+            (var)))
+        (matches
+          (var)
+          (modality
+            (modal_label)
+            (bool_literal)))))
+    (block
+      (nil))))
+
+==================
+Condition: a brace template whose hole holds a brace template
+==================
+for(@x <- c where x matches R:P{ f ${_ : R:Q{ g { h } }} k }) { Nil }
+---
+
+(source_file
+  (input
+    (receipts
+      (receipt
+        (linear_bind
+          (names
+            (quote
+              (var)))
+          (simple_source
+            (var)))
+        (matches
+          (var)
+          (flt
+            (flt_open_brace)
+            (flt_text)
+            (flt_hole)
+            (flt_text)
+            (flt_close)))))
+    (block
+      (nil))))
+
+==================
+Condition: a hole that holds a string with a closing brace
+==================
+for(@x <- c where x matches R:P`a ${ "}" } b`) { Nil }
+---
+
+(source_file
+  (input
+    (receipts
+      (receipt
+        (linear_bind
+          (names
+            (quote
+              (var)))
+          (simple_source
+            (var)))
+        (matches
+          (var)
+          (flt
+            (flt_open_backtick)
+            (flt_text)
+            (flt_hole)
+            (flt_text)
+            (flt_close)))))
+    (block
+      (nil))))

@@ -1,3 +1,10 @@
+// Conditions in where clauses (O-5). Session D's choices, kept in one place:
+// the word for implication, its precedence (below `or`, 4), and the
+// precedence of a modality (that of `not`, 10).
+const IMPLIES_WORD = 'implies';
+const PREC_IMPLIES = 3;
+const PREC_MODALITY = 10;
+
 module.exports = grammar({
     name: 'rholang',
 
@@ -54,6 +61,7 @@ module.exports = grammar({
             "or",
             "and",
             "matches",
+            "implies",
             "not",
             "bundle",
             "true",
@@ -379,6 +387,8 @@ module.exports = grammar({
             $.matches,
             $.method,
             $.mod,
+            $.modality,
+            $.implies,
             $.mult,
             $.neg,
             $.negation,
@@ -392,6 +402,10 @@ module.exports = grammar({
 
         // expressions in precedence order
 
+        // `implies`, for conditions in where clauses (O-5): the lowest of the
+        // connectives, right associative. The word and its precedence are
+        // Session D's choices and are named here so they are easy to change.
+        implies: $ => prec.right(PREC_IMPLIES, seq($._proc, IMPLIES_WORD, $._proc)),
         or: $ => prec.left(4, seq($._proc, 'or', $._proc)),
         and: $ => prec.left(5, seq($._proc, 'and', $._proc)),
         matches: $ => prec.right(6, seq($._proc, 'matches', $._proc)),
@@ -517,6 +531,16 @@ module.exports = grammar({
         disjunction: $ => prec.left(13, seq($._proc, '\\/', $._proc)),
         conjunction: $ => prec.left(14, seq($._proc, '/\\', $._proc)),
         negation: $ => prec(15, seq('~', $._proc)),
+
+        // Modal condition: `<|K|> phi`, `<|K; r|> phi` and `<||> phi`. A
+        // prefix operator that binds as `not` does (Session D's choice; see
+        // PREC_MODALITY). The label, from `<|` through `|>`, is ONE token:
+        // what stands between the delimiters is a template of a theory and
+        // is not parsed here. A backquoted run inside it is passed over
+        // whole, so the template's own text may hold `|>`; outside
+        // backquotes the label ends at the first `|>`.
+        modality: $ => prec(PREC_MODALITY, seq(field('label', $.modal_label), field('body', $._proc))),
+        modal_label: $ => token(/<\|([^|`]|`[^`]*`|\|+([^|>`]|`[^`]*`))*\|+>/),
         _ground_expression: $ => prec(16, choice($.block, $._literal, $.nil, $.collection, $._proc_var, $.simple_type, $.fixed_point_pattern, $.unit, $.flt)),
 
         // synchronous send continuations

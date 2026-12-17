@@ -274,6 +274,9 @@ impl<'a, 'ast> TypeValidator<'a, 'ast> {
             // The body is guest text; nothing is known about its shape here.
             Proc::ForeignTerm(_) => Ok(MessageType::Unknown),
 
+            // A modal condition is a condition, not a message of known shape.
+            Proc::Modality(_) => Ok(MessageType::Unknown),
+
             // Invalid patterns
             Proc::IfThenElse { .. } | Proc::Select { .. } | Proc::SendSync { .. } => {
                 Err(ValidationError::InvalidPatternStructure {

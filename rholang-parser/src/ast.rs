@@ -38,6 +38,10 @@ pub enum Proc<'ast> {
     /// text and is not parsed here.
     ForeignTerm(ForeignTerm<'ast>),
 
+    /// A modal condition: `<|K|> phi` or `<|K; r|> phi`. `K` and `r` are
+    /// text of a theory and are not parsed here.
+    Modality(Modality<'ast>),
+
     SimpleType(SimpleType),
     Collection(Collection<'ast>),
 
@@ -626,6 +630,8 @@ impl UnaryExpOp {
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum BinaryExpOp {
+    /// `a implies b`, in a where-clause condition.
+    Implies,
     Or,
     And,
     Matches,
@@ -970,6 +976,30 @@ pub struct ForeignTerm<'ast> {
     pub body_span: SourceSpan,
     /// The `${...}` holes of the body, in source order.
     pub holes: Vec<ForeignTermHole<'ast>>,
+}
+
+/// A modal condition, `<|K|> phi` or `<|K; r|> phi`.
+///
+/// Syntax only. `K` is kept exactly as written, with its span, because it is
+/// parsed later against a theory. So is `r`, when it is there.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub struct Modality<'ast> {
+    /// The text between `<|` and the first `;` that is outside every bracket
+    /// and string, or `|>` if there is none. Verbatim, white space included.
+    pub kernel: &'ast str,
+    /// Where `kernel` sits in the source. Empty for an empty kernel.
+    pub kernel_span: SourceSpan,
+    /// The text after that `;`, up to `|>`, verbatim.
+    pub grade: Option<ModalityGrade<'ast>>,
+    /// The condition the modality applies to.
+    pub body: AnnProc<'ast>,
+}
+
+/// The `r` of `<|K; r|> phi`: its text and where it sits in the source.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub struct ModalityGrade<'ast> {
+    pub text: &'ast str,
+    pub span: SourceSpan,
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
