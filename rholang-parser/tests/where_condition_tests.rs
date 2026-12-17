@@ -4,7 +4,8 @@
 
 use rholang_parser::ast::Proc;
 use rholang_parser::cond::{
-    Cond, CondError, CondKind, Matches, Piece, PieceKind, Template, where_condition,
+    Cond, CondError, CondKind, Grouping, Matches, Piece, PieceKind, Template, where_condition,
+    where_condition_grouped,
 };
 use rholang_parser::{RholangParser, SourcePos, SourceSpan};
 use validated::Validated;
@@ -15,6 +16,10 @@ use validated::Validated;
 const PREFIX: &str = "new c in { for(@x <- c where ";
 
 fn read(guard: &str) -> Result<Matches, CondError> {
+    read_grouped(guard, None)
+}
+
+fn read_grouped(guard: &str, grouping: Option<Grouping>) -> Result<Matches, CondError> {
     let source = format!("{PREFIX}{guard}) {{ Nil }} }}");
     let parser = RholangParser::new();
     let procs = match parser.parse(&source) {
@@ -28,7 +33,10 @@ fn read(guard: &str) -> Result<Matches, CondError> {
         panic!("not a receive")
     };
     let guard = receipts[0].guard.expect("a guard");
-    where_condition(&parser, &guard)
+    match grouping {
+        None => where_condition(&parser, &guard),
+        Some(grouping) => where_condition_grouped(&parser, &guard, grouping),
+    }
 }
 
 fn tree(guard: &str) -> Matches {
@@ -256,8 +264,9 @@ fn example_3_modal_with_a_bound_value_in_the_context() {
 
 #[test]
 fn example_4_own_step_under_connectives() {
-    let guard = "c matches <||> R:Computation`nullableCore(nReturn(${b:Bool},nNil))` \
-                 and not R:Computation`nDone(${_})`";
+    // as the brief now writes it: the connectives inside parentheses
+    let guard = "c matches (<||> R:Computation`nullableCore(nReturn(${b:Bool},nNil))` \
+                 and not R:Computation`nDone(${_})`)";
     let matches = tree(guard);
     assert_eq!(
         show_matches(&matches),
@@ -351,6 +360,49 @@ fn shown(guard: &str) -> String {
     show(&tree(guard).condition)
 }
 
+/// With the reading in force (`Grouping::AsWritten`) a condition with
+/// connectives stands in parentheses after `matches`. Without them the guard
+/// is Rholang's `(x matches a) and b`, which is not a condition, and says so.
+#[test]
+fn a_condition_with_connectives_is_written_with_parentheses() {
+    assert_eq!(rholang_parser::cond::GROUPING, Grouping::AsWritten);
+    for guard in [
+        "x matches T:S`a` and T:S`b`",
+        "x matches T:S`a` or true",
+        "x matches T:S`a` implies T:S`b`",
+        "x matches <||> T:S`a` and not T:S`b`",
+    ] {
+        let error = read(guard).expect_err(guard);
+        assert!(
+            error.problem.contains("with parentheses"),
+            "{guard}: {}",
+            error.problem
+        );
+        assert_eq!(text_at(guard, error.span), guard);
+        // the other reading takes the connectives in
+        assert!(
+            read_grouped(guard, Some(Grouping::Regrouped)).is_ok(),
+            "{guard}"
+        );
+    }
+    // no connective outside: both readings give the same tree
+    for guard in [
+        "x matches T:S`a`",
+        "x matches not T:S`a`",
+        "x matches <||> T:S`a`",
+        "x matches (T:S`a` and T:S`b` implies true)",
+    ] {
+        assert_eq!(
+            read_grouped(guard, Some(Grouping::AsWritten)),
+            read_grouped(guard, Some(Grouping::Regrouped)),
+            "{guard}"
+        );
+    }
+}
+
+/// Inside the parentheses the connectives have the brief's precedence and
+/// association. The same holds, without parentheses, under
+/// `Grouping::Regrouped`.
 #[test]
 fn connectives_take_the_precedence_and_association_of_the_brief() {
     let a = "T:S`a`";
@@ -404,7 +456,10 @@ fn connectives_take_the_precedence_and_association_of_the_brief() {
         ("x matches true".to_string(), "True".to_string()),
         (format!("x matches {a}"), ta.clone()),
     ] {
-        assert_eq!(shown(&guard), expected, "{guard}");
+        let rest = guard.strip_prefix("x matches ").unwrap();
+        assert_eq!(shown(&format!("x matches ({rest})")), expected, "{guard}");
+        let regrouped = read_grouped(&guard, Some(Grouping::Regrouped)).unwrap();
+        assert_eq!(show(&regrouped.condition), expected, "{guard}, regrouped");
     }
 }
 
@@ -516,7 +571,12 @@ fn what_is_not_a_condition_is_refused_with_its_span() {
         ("x > 1", "`x matches cond`", "x > 1"),
         ("x matches 1", "not a condition", "1"),
         ("x matches false", "not a condition", "false"),
-        ("x matches T:S`a` and y > 1", "not a condition", "y > 1"),
+        ("x matches (T:S`a` and y > 1)", "not a condition", "y > 1"),
+        (
+            "x matches T:S`a` and y > 1",
+            "with parentheses",
+            "x matches T:S`a` and y > 1",
+        ),
         ("x matches [T:S`a`]", "not a condition", "[T:S`a`]"),
         ("*x matches T:S`a`", "a variable the receive binds", "*x"),
         ("x matches T:S`a ${[]}`", "only in the context", "${[]}"),
