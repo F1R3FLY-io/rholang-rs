@@ -9,7 +9,8 @@
 //! is parsed here except its holes.
 //!
 //! A condition is the right operand of `matches`; one with connectives is
-//! written with parentheses ([`Grouping`]).
+//! written with parentheses, `x matches (a and b)`. `matches` keeps Rholang's
+//! precedence and nothing is regrouped.
 //!
 //! Three things the grammar leaves as text are opened here, each with the
 //! parser itself: the template between `<|` and `|>`, a threshold after its
@@ -108,43 +109,13 @@ fn refuse<T>(problem: impl Into<String>, span: SourceSpan) -> Result<T, CondErro
     })
 }
 
-/// How connectives written outside the `matches` are read.
-///
-/// In Rholang `matches` binds tighter than `and`, `or` and `implies`, so
-/// `x matches a and b` parses as `(x matches a) and b`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Grouping {
-    /// The condition is exactly the right operand of `matches`. One with
-    /// connectives is written with parentheses: `x matches (a and b)`.
-    AsWritten,
-    /// Connectives above the `matches` are taken into its condition, so
-    /// `x matches a and b` reads as `x matches (a and b)`.
-    Regrouped,
-}
-
-/// The reading [`where_condition`] uses. Pending Meredith's ruling; the
-/// manager's recommendation is `AsWritten`. This is the one place to change.
-pub const GROUPING: Grouping = Grouping::AsWritten;
-
-/// Read a where-clause guard as `x matches cond`, with [`GROUPING`].
+/// Read a where-clause guard as `x matches cond`. The condition is exactly
+/// the right operand of `matches`.
 pub fn where_condition<'a>(
     parser: &'a RholangParser<'a>,
     guard: &AnnProc<'a>,
 ) -> Result<Matches, CondError> {
-    where_condition_grouped(parser, guard, GROUPING)
-}
-
-/// Read a where-clause guard as `x matches cond`.
-pub fn where_condition_grouped<'a>(
-    parser: &'a RholangParser<'a>,
-    guard: &AnnProc<'a>,
-    grouping: Grouping,
-) -> Result<Matches, CondError> {
-    let reader = Reader {
-        parser,
-        base: None,
-        grouping,
-    };
+    let reader = Reader { parser, base: None };
     let (subject, subject_span, condition) = reader.guard(guard)?;
     Ok(Matches {
         subject,
@@ -160,7 +131,6 @@ pub fn where_condition_grouped<'a>(
 struct Reader<'a> {
     parser: &'a RholangParser<'a>,
     base: Option<SourcePos>,
-    grouping: Grouping,
 }
 
 /// The position reached from `start` after `text`. Columns count bytes.
@@ -215,19 +185,6 @@ impl<'a> Reader<'a> {
                     self.span(left.span),
                 ),
             },
-            Proc::BinaryExp {
-                op: op @ (BinaryExpOp::And | BinaryExpOp::Or | BinaryExpOp::Implies),
-                left,
-                right,
-            } if self.grouping == Grouping::Regrouped => {
-                let (subject, subject_span, first) = self.guard(left)?;
-                let second = self.cond(right)?;
-                let span = SourceSpan {
-                    start: first.span.start,
-                    end: second.span.end,
-                };
-                Ok((subject, subject_span, connect(*op, first, second, span)))
-            }
             Proc::BinaryExp {
                 op: BinaryExpOp::And | BinaryExpOp::Or | BinaryExpOp::Implies,
                 ..
@@ -307,7 +264,6 @@ impl<'a> Reader<'a> {
         let inner = Reader {
             parser: self.parser,
             base: Some(whole.start),
-            grouping: self.grouping,
         };
         let procs = match self.parser.parse(text) {
             validated::Validated::Good(procs) => procs,
@@ -427,7 +383,6 @@ impl<'a> Reader<'a> {
             let inner = Reader {
                 parser: self.parser,
                 base: Some(from),
-                grouping: self.grouping,
             };
             let procs = match self.parser.parse(after) {
                 validated::Validated::Good(procs) => procs,

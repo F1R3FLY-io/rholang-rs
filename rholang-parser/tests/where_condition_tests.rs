@@ -4,8 +4,7 @@
 
 use rholang_parser::ast::Proc;
 use rholang_parser::cond::{
-    Cond, CondError, CondKind, Grouping, Matches, Piece, PieceKind, Template, where_condition,
-    where_condition_grouped,
+    Cond, CondError, CondKind, Matches, Piece, PieceKind, Template, where_condition,
 };
 use rholang_parser::{RholangParser, SourcePos, SourceSpan};
 use validated::Validated;
@@ -16,10 +15,6 @@ use validated::Validated;
 const PREFIX: &str = "new c in { for(@x <- c where ";
 
 fn read(guard: &str) -> Result<Matches, CondError> {
-    read_grouped(guard, None)
-}
-
-fn read_grouped(guard: &str, grouping: Option<Grouping>) -> Result<Matches, CondError> {
     let source = format!("{PREFIX}{guard}) {{ Nil }} }}");
     let parser = RholangParser::new();
     let procs = match parser.parse(&source) {
@@ -33,10 +28,7 @@ fn read_grouped(guard: &str, grouping: Option<Grouping>) -> Result<Matches, Cond
         panic!("not a receive")
     };
     let guard = receipts[0].guard.expect("a guard");
-    match grouping {
-        None => where_condition(&parser, &guard),
-        Some(grouping) => where_condition_grouped(&parser, &guard, grouping),
-    }
+    where_condition(&parser, &guard)
 }
 
 fn tree(guard: &str) -> Matches {
@@ -360,12 +352,10 @@ fn shown(guard: &str) -> String {
     show(&tree(guard).condition)
 }
 
-/// With the reading in force (`Grouping::AsWritten`) a condition with
-/// connectives stands in parentheses after `matches`. Without them the guard
+/// A condition with connectives stands in parentheses after `matches`. Without them the guard
 /// is Rholang's `(x matches a) and b`, which is not a condition, and says so.
 #[test]
 fn a_condition_with_connectives_is_written_with_parentheses() {
-    assert_eq!(rholang_parser::cond::GROUPING, Grouping::AsWritten);
     for guard in [
         "x matches T:S`a` and T:S`b`",
         "x matches T:S`a` or true",
@@ -379,30 +369,20 @@ fn a_condition_with_connectives_is_written_with_parentheses() {
             error.problem
         );
         assert_eq!(text_at(guard, error.span), guard);
-        // the other reading takes the connectives in
-        assert!(
-            read_grouped(guard, Some(Grouping::Regrouped)).is_ok(),
-            "{guard}"
-        );
     }
-    // no connective outside: both readings give the same tree
     for guard in [
         "x matches T:S`a`",
         "x matches not T:S`a`",
         "x matches <||> T:S`a`",
         "x matches (T:S`a` and T:S`b` implies true)",
+        "x matches (<||> T:S`a` and not T:S`b`)",
     ] {
-        assert_eq!(
-            read_grouped(guard, Some(Grouping::AsWritten)),
-            read_grouped(guard, Some(Grouping::Regrouped)),
-            "{guard}"
-        );
+        assert!(read(guard).is_ok(), "{guard}");
     }
 }
 
 /// Inside the parentheses the connectives have the brief's precedence and
-/// association. The same holds, without parentheses, under
-/// `Grouping::Regrouped`.
+/// association.
 #[test]
 fn connectives_take_the_precedence_and_association_of_the_brief() {
     let a = "T:S`a`";
@@ -458,8 +438,6 @@ fn connectives_take_the_precedence_and_association_of_the_brief() {
     ] {
         let rest = guard.strip_prefix("x matches ").unwrap();
         assert_eq!(shown(&format!("x matches ({rest})")), expected, "{guard}");
-        let regrouped = read_grouped(&guard, Some(Grouping::Regrouped)).unwrap();
-        assert_eq!(show(&regrouped.condition), expected, "{guard}, regrouped");
     }
 }
 
