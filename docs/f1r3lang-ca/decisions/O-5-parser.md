@@ -104,3 +104,21 @@ Not run: the WebAssembly build of the grammar; a parse-time comparison.
 
 14. Meredith's ruling of 2026-12-12 applies: agents commit under her
     identity with the `[agent]` prefix on `f1r3lang-ca/*` branches.
+
+## Second round (manager's message of 2026-12-16, 16:53)
+
+15. **The WebAssembly build of the grammar was run before the merge**
+    (emscripten 3.1.6, `tree-sitter build --wasm`): it builds, loads in Node
+    with web-tree-sitter 0.25.10, and parses the six examples, a nested
+    condition hole with `implies`, and a comparison guard without error.
+    `738d15a` was then merged into `f1r3lang-ca/integration` (`f6332873`).
+16. **Grouping is switchable, and the default is no regrouping** (the
+    manager's recommendation, pending Meredith). `cond::GROUPING` is the one
+    place: `Grouping::AsWritten` takes exactly the right operand of
+    `matches`, so a condition with connectives is written
+    `c matches (<||> T and not U)`; `Grouping::Regrouped` is decision 4's
+    reading. `where_condition` uses `GROUPING`; `where_condition_grouped`
+    takes either. Under `AsWritten` a guard `x matches a and b` is refused
+    with "one with connectives is written with parentheses" and the span of
+    the whole guard. Example 4 of the brief is tested in its parenthesised
+    form. Decision 4 is no longer the default.

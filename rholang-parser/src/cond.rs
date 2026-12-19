@@ -8,6 +8,9 @@
 //! piece of template text exactly as written. Nothing of a template's text
 //! is parsed here except its holes.
 //!
+//! A condition is the right operand of `matches`; one with connectives is
+//! written with parentheses ([`Grouping`]).
+//!
 //! Three things the grammar leaves as text are opened here, each with the
 //! parser itself: the template between `<|` and `|>`, a threshold after its
 //! `;`, and the condition in a hole `${_ : cond}`.
@@ -105,18 +108,43 @@ fn refuse<T>(problem: impl Into<String>, span: SourceSpan) -> Result<T, CondErro
     })
 }
 
-/// Read a where-clause guard as `x matches cond`.
+/// How connectives written outside the `matches` are read.
 ///
-/// `matches` binds tighter than `and`, `or` and `implies` in Rholang, so
-/// `x matches a and b` arrives as `(x matches a) and b`. The brief's grammar
-/// has one `matches` with the whole condition to its right, so the
-/// connectives above the `matches` are taken into its condition:
-/// `x matches (a and b)`. Where both readings make sense they agree.
+/// In Rholang `matches` binds tighter than `and`, `or` and `implies`, so
+/// `x matches a and b` parses as `(x matches a) and b`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Grouping {
+    /// The condition is exactly the right operand of `matches`. One with
+    /// connectives is written with parentheses: `x matches (a and b)`.
+    AsWritten,
+    /// Connectives above the `matches` are taken into its condition, so
+    /// `x matches a and b` reads as `x matches (a and b)`.
+    Regrouped,
+}
+
+/// The reading [`where_condition`] uses. Pending Meredith's ruling; the
+/// manager's recommendation is `AsWritten`. This is the one place to change.
+pub const GROUPING: Grouping = Grouping::AsWritten;
+
+/// Read a where-clause guard as `x matches cond`, with [`GROUPING`].
 pub fn where_condition<'a>(
     parser: &'a RholangParser<'a>,
     guard: &AnnProc<'a>,
 ) -> Result<Matches, CondError> {
-    let reader = Reader { parser, base: None };
+    where_condition_grouped(parser, guard, GROUPING)
+}
+
+/// Read a where-clause guard as `x matches cond`.
+pub fn where_condition_grouped<'a>(
+    parser: &'a RholangParser<'a>,
+    guard: &AnnProc<'a>,
+    grouping: Grouping,
+) -> Result<Matches, CondError> {
+    let reader = Reader {
+        parser,
+        base: None,
+        grouping,
+    };
     let (subject, subject_span, condition) = reader.guard(guard)?;
     Ok(Matches {
         subject,
@@ -132,6 +160,7 @@ pub fn where_condition<'a>(
 struct Reader<'a> {
     parser: &'a RholangParser<'a>,
     base: Option<SourcePos>,
+    grouping: Grouping,
 }
 
 /// The position reached from `start` after `text`. Columns count bytes.
@@ -190,7 +219,7 @@ impl<'a> Reader<'a> {
                 op: op @ (BinaryExpOp::And | BinaryExpOp::Or | BinaryExpOp::Implies),
                 left,
                 right,
-            } => {
+            } if self.grouping == Grouping::Regrouped => {
                 let (subject, subject_span, first) = self.guard(left)?;
                 let second = self.cond(right)?;
                 let span = SourceSpan {
@@ -199,6 +228,14 @@ impl<'a> Reader<'a> {
                 };
                 Ok((subject, subject_span, connect(*op, first, second, span)))
             }
+            Proc::BinaryExp {
+                op: BinaryExpOp::And | BinaryExpOp::Or | BinaryExpOp::Implies,
+                ..
+            } => refuse(
+                "a condition has the form `x matches cond`; one with connectives is written \
+                 with parentheses, `x matches (a and b)`",
+                self.span(guard.span),
+            ),
             _ => refuse(
                 "a condition has the form `x matches cond`",
                 self.span(guard.span),
@@ -270,6 +307,7 @@ impl<'a> Reader<'a> {
         let inner = Reader {
             parser: self.parser,
             base: Some(whole.start),
+            grouping: self.grouping,
         };
         let procs = match self.parser.parse(text) {
             validated::Validated::Good(procs) => procs,
@@ -389,6 +427,7 @@ impl<'a> Reader<'a> {
             let inner = Reader {
                 parser: self.parser,
                 base: Some(from),
+                grouping: self.grouping,
             };
             let procs = match self.parser.parse(after) {
                 validated::Validated::Good(procs) => procs,
