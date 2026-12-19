@@ -122,3 +122,16 @@ Not run: the WebAssembly build of the grammar; a parse-time comparison.
     with "one with connectives is written with parentheses" and the span of
     the whole guard. Example 4 of the brief is tested in its parenthesised
     form. Decision 4 is no longer the default.
+
+## Third round (Meredith's ruling of 2026-12-19: the condition syntax is final)
+
+17. **No regrouping; the switch is removed.** `matches` keeps Rholang's
+    precedence, and a condition with connectives is written with
+    parentheses. `Grouping`, `GROUPING` and `where_condition_grouped` are
+    gone; `where_condition` takes exactly the right operand of `matches`.
+    This closes decisions 4 and 16.
+18. **`implies` is newly reserved.** It was an ordinary identifier before
+    O-5. A program that uses `implies` as a name no longer parses. It has
+    the lowest precedence of the connectives and associates to the right.
+19. **The syntax is recorded as the language's** in
+    `docs/f1r3lang-ca/where-conditions.md`, not as open choices.
