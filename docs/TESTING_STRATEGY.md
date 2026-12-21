@@ -573,3 +573,19 @@ The Rholang project maintains high test quality through:
 5. **Automation** - CI/CD validation pipeline
 
 When adding new features, follow existing patterns and ensure all edge cases are covered.
+
+## Parser result contract
+
+[EPIC-002](ToDos.md) covers the behavior a compiler can rely on after parsing.
+Run each case on the maintained parser and the parser revision in the consumer lockfile.
+Record the exact revision, enabled features, grammar status and test command.
+
+| Case | Expected result | Control |
+| --- | --- | --- |
+| [Contract formal variants](https://github.com/F1R3FLY-io/rholang-rs/issues/106) | The approved syntax tree or a structured diagnostic for both top-level and nested forms | A valid contract on the same worker |
+| [Select syntax](https://github.com/F1R3FLY-io/rholang-rs/issues/105) | A syntax tree for supported grammar or an explicit unsupported-form diagnostic | An ordinary receive on the same worker |
+
+Check the result category and source location where available. Keep the two cases independent.
+Record the first parser revision that satisfies each contract.
+The node maintainer verifies the adopted pin against compiler and runtime tests with each applicable feature setting.
+A parser test alone cannot establish consumer adoption.
