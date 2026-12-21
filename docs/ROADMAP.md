@@ -4,6 +4,11 @@
 
 Build a high-performance, production-ready Rholang interpreter in Rust for the F1r3fly decentralized compute infrastructure. This interpreter will provide a robust foundation for concurrent, asynchronous smart contract execution with built-in safety guarantees and excellent developer experience.
 
+## Language integration
+
+The next [parser review](TESTING_STRATEGY.md#parser-result-contract) covers contract formals and select syntax.
+[EPIC-002](ToDos.md) tracks the upstream tests. The node maintainer confirms the consumer lockfile and integration results separately.
+
 ## Current Status: Foundation Phase ✅
 
 ### Completed Milestones

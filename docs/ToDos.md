@@ -1,138 +1,48 @@
 ---
 doc_type: todos
 version: "1.0"
-last_updated: 2026-11-25
+last_updated: "2026-12-21"
 mr_status:
   ready: false
-  target_branch: master
+  target_branch: dev
 ---
 
 # Tasks and Epics
 
-<!--
-TEMPLATE USAGE INSTRUCTIONS:
-0. Update the frontmatter date when modifying this file
-   (Update version only for significant structural changes to template)
-1. Replace all [PROJECT_NAME] and [PROJECT_SPECIFIC] markers
-2. Add new epics using the YAML frontmatter format below
-3. Move completed epics to docs/CompletedTasks.md
-4. Use /nextTask to find the next task to work on
-5. Use /implement to execute tasks with full context
-6. Remove these usage instruction comments before committing
--->
+Use the [parser test plan](TESTING_STRATEGY.md#parser-result-contract) for the [roadmap](ROADMAP.md#language-integration).
 
-This document tracks implementation work through **epics** (logical groupings of related tasks).
-
-**Document Structure**
-- Active work: This file (`docs/ToDos.md`)
-- User stories: `docs/UserStories.md`
-- Completed work: `docs/CompletedTasks.md`
-- Backlog: `docs/Backlog.md`
-
-**For LLM assistance in multi-repo workspace:**
-See [Task Tracking Standard](https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/task-tracking-standard.md)
-
-**For reference (GitLab):**
-[Task Tracking Standard](https://gitlab.com/smart-assets.io/gitlab-profile/-/blob/master/docs/common/task-tracking-standard.md)
-
----
-
-## MR/PR Tracking
-
-When all tasks in this file are complete and ready for merge, update the frontmatter:
-
-```yaml
-mr_status:
-  ready: true
-  target_branch: master
-  title: "feat: [PROJECT_SPECIFIC: MR title]"
-  description: |
-    ## Summary
-    - [Completed items]
-
-    ## Test plan
-    - [x] All tests passing
-  labels: ["feature", "enhancement"]
-```
-
----
+Track [user stories](UserStories.md), [user flows](User-Flows.md), [deferred work](Backlog.md) and [completed work](CompletedTasks.md) separately.
 
 ## Active Epics
 
-<!-- Epics are ordered by priority. Work on the highest priority epic first. -->
-
----
-
-### EPIC-001: [PROJECT_SPECIFIC: Epic Title]
+### EPIC-002 — Parser result contract
 
 ```yaml
----
-epic_id: EPIC-001
-title: "[PROJECT_SPECIFIC: Epic Title]"
-status: pending          # pending | in_progress | blocked | review | complete
-priority: p1             # p0 (critical) | p1 (high) | p2 (medium) | p3 (low)
-user_story: US-XXX       # Link to user story in docs/UserStories.md
-blocked_by: []           # List of blocking epic IDs
-created_at: [DATE]
-claimed_by: null         # Implementer ID: human-{email}, {tool}-session[-{id}], or {team}/{role}
-claimed_at: null
-tasks:
-  - id: TASK-001-1
-    title: "[PROJECT_SPECIFIC: Task 1 title]"
-    status: pending      # pending | in_progress | complete | blocked
-    acceptance:
-      - "[PROJECT_SPECIFIC: Acceptance criterion 1]"
-      - "[PROJECT_SPECIFIC: Acceptance criterion 2]"
-
-  - id: TASK-001-2
-    title: "[PROJECT_SPECIFIC: Task 2 title]"
-    status: pending
-    blocked_by: [TASK-001-1]  # Optional: task dependencies
-    acceptance:
-      - "[PROJECT_SPECIFIC: Acceptance criterion 1]"
----
-```
-
-**Context:** [PROJECT_SPECIFIC: Why is this epic needed? What problem does it solve?]
-
-**Scope:**
-- [PROJECT_SPECIFIC: What's included]
-- [PROJECT_SPECIFIC: What's explicitly excluded]
-
-**Notes:**
-- [PROJECT_SPECIFIC: Implementation notes, gotchas, references]
-
----
-
-<!-- Add more epics following the same format -->
-
----
-
-## Epic Template
-
-Use this template when adding new epics:
-
-```yaml
----
-epic_id: EPIC-XXX
-title: "Short descriptive title"
+epic_id: EPIC-002
+title: "Parser result contract"
 status: pending
-priority: p2
-user_story: US-XXX
-blocked_by: []
-created_at: YYYY-MM-DD
-claimed_by: null         # Implementer ID: human-{email}, {tool}-session[-{id}], or {team}/{role}
+priority: p1
+user_story: US-002
+user_flow: FLOW-002
+created_at: "2026-12-21"
+claimed_by: null
 claimed_at: null
 tasks:
-  - id: TASK-XXX-1
-    title: "Task description"
+  - id: TASK-002-1
+    title: "Cover contract formal variants"
     status: pending
+    notes: "#106"
     acceptance:
-      - "Measurable acceptance criterion"
----
+      - "Top-level and nested forms return the approved AST or a structured diagnostic."
+      - "The next valid parse succeeds on the same worker."
+  - id: TASK-002-2
+    title: "Define the result for select syntax"
+    status: pending
+    notes: "#105"
+    acceptance:
+      - "The supported form parses or the unsupported form returns its documented diagnostic."
+      - "The parser test and the first containing revision are recorded for downstream adoption."
 ```
-
----
 
 ## Task States
 
